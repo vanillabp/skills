@@ -71,7 +71,7 @@ backend has a simulator of its own extends the dev shell simulator (`extends Dev
 What to build, for each user interface project of the module:
 
 - An app which calls the entry point of the dev shell package of the cockpit,
-  `<scope>/bc-dev-shell-<framework>`. A cockpit generated with `business-cockpit-creator` brings
+  `<scope>/bc-dev-shell-<framework>`. A cockpit generated with [`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator) brings
   one such package per UI framework. The entry point follows the framework:
   `bootstrapDevShell(elementId, options)` in React, an application config and a bootstrap
   function in Angular, a component `DevShellApp` in Vue. What you hand it is the same everywhere:
@@ -117,7 +117,7 @@ user. The cockpit then needs one, which is a job for `business-cockpit-creator`.
 
 Every organisation brings its own web framework, its own component library and its own design.
 So the cockpit delivers no user interface. A skill generates one instead: the skill
-`business-cockpit-creator`. It lives in the `business-cockpit` repository, next to the interfaces
+[`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator). It lives in the `business-cockpit` repository, next to the interfaces
 it describes, because a copy anywhere else would go out of date.
 
 The skill first asks the user about framework, design, languages, screens, lists and login. Then
