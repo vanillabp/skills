@@ -113,7 +113,9 @@ on the `main` branch:
 Every section of a file is one item. That means each heading below `## 2.0`, down to the
 smallest one, and in spi-for-java also the `1.1.0` list, because a version 1 application skips
 that line too. Tick each item off, or mark it "does not apply, because ...". Several items only
-end the start of the application. You want to find those here, not at the first boot.
+end the start of the application. You want to find those here, not at the first boot. Some files
+start with a short version for people. As an agent, work through the full list of every file all
+the same.
 
 ### Step 1: lift the runtime
 
