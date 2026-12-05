@@ -2,6 +2,7 @@
 name: vanillabp-upgrade-v1-to-v2
 description: Upgrade an application from VanillaBP 1 to VanillaBP 2. Surveys a version 1 project for everything that has to change, then applies it. Covers Java 21 and Spring Boot 4 or Quarkus 3.37, the renamed adapter artifacts, the META-INF/workflow-module descriptor, default-adapter becoming prioritized-adapters, adapter settings moving to vanillabp.adapters, the removed ProcessService overloads, @BpmnProcess.primary, and the transaction annotations on workflow services. Also covers the first start refusing an aggregate which shares everything, workflow services being found because they are beans, the version attribute of @BpmnProcess taking effect, decision tables deployed with their workflow module, the Camunda 8 wait for its cluster, the Camunda 7 serialization format a nested value needs, and reporting to the Business Cockpit. Use whenever a project depends on VanillaBP 1.x, whenever someone asks about upgrading or migrating to VanillaBP 2, or whenever a build against VanillaBP 2 fails on those symbols.
 license: Apache-2.0
+compatibility: Written for the upgrade from VanillaBP 1 to VanillaBP 2.0.
 metadata:
   author: vanillabp
   homepage: https://www.vanillabp.io

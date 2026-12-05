@@ -2,6 +2,7 @@
 name: vanillabp
 description: Build or extend a business process application with VanillaBP. Turns a BPMN model into a workflow module, grafts BPMN scenarios such as user tasks, message correlation, timers, boundary events, call activities or multi-instance onto an existing application, and picks persistence and BPMS adapter configuration. Use whenever a project uses VanillaBP, whenever a BPMN model has to be implemented in Java, and whenever the terms workflow module, workflow aggregate, @WorkflowService, @WorkflowTask or ProcessService come up.
 license: Apache-2.0
+compatibility: Written for VanillaBP 2.0.
 metadata:
   author: vanillabp
   homepage: https://www.vanillabp.io
