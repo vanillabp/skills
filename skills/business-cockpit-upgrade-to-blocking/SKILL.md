@@ -2,6 +2,7 @@
 name: business-cockpit-upgrade-to-blocking
 description: Upgrade a customized VanillaBP Business Cockpit application from the reactive container to the blocking one. Surveys a derived Spring Boot application depending on io.vanillabp.businesscockpit:container for everything the change from Spring WebFlux to Spring MVC on virtual threads touches, then applies it. Covers the non-reactive API server artifacts, SecurityFilterChain replacing SecurityWebFilterChain, the blocking JWT classes, the renamed public matchers of WebSecurityConfiguration, UserContext replacing ReactiveUserContext, MongoTemplate replacing ReactiveMongoTemplate, the WebMVC gateway proxy, SseEmitter instead of Flux<ServerSentEvent>, and the renamed spring.mvc and spring.cloud.gateway.server.webmvc properties. Use whenever an application depends on the business cockpit container, whenever Mono, Flux or ServerWebExchange appear in a business cockpit customization, and whenever a build against the blocking container fails on those types.
 license: Apache-2.0
+compatibility: Written for the upgrade of a customized VanillaBP Business Cockpit to version 1.0.
 metadata:
   author: vanillabp
   homepage: https://www.vanillabp.io

@@ -14,8 +14,14 @@ which support the standard.
 |---|---|
 | [`vanillabp`](skills/vanillabp) | Builds a new application from a BPMN model, or adds a BPMN scenario to an existing one. It picks the matching [blueprints](https://github.com/vanillabp-blueprints) and combines them |
 | [`vanillabp-upgrade-v1-to-v2`](skills/vanillabp-upgrade-v1-to-v2) | Looks through a VanillaBP 1 project for everything the upgrade to version 2 touches, then applies it |
-| [`business-cockpit`](skills/business-cockpit) | Leads a question about the [Business Cockpit](https://github.com/vanillabp/business-cockpit) to the page which answers it: reporting from a workflow module, serving a user task form, and running a cockpit. For a cockpit of your own it points to the skill [`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator) in the cockpit repository |
+| [`business-cockpit`](skills/business-cockpit) | Leads a question about the [Business Cockpit](https://github.com/vanillabp/business-cockpit) to the page which answers it: reporting from a workflow module, serving a user task form, and running a cockpit. For a cockpit of your own it points to the skill `business-cockpit-creator` |
 | [`business-cockpit-upgrade-to-blocking`](skills/business-cockpit-upgrade-to-blocking) | Looks through a customized [Business Cockpit](https://github.com/vanillabp/business-cockpit) application for everything the move from reactive WebFlux to blocking Spring MVC on virtual threads touches, then applies it |
+| [`business-cockpit-creator`](skills/business-cockpit-creator) | Generates a Business Cockpit that fits your tech stack, as two repositories: the user interface in the web framework you choose, with its dev shells, and the backend on the business-cockpit library with login, list controllers and a docker-compose file. It interviews you first, plans the work as small stories in the repository, builds them one by one and checks the result against a versioned checklist |
+
+Each skill names the versions it was written for in the field `compatibility` of its front matter.
+The skills for VanillaBP itself are written for VanillaBP 2.0, and the skills for the Business
+Cockpit for Business Cockpit 1.0. The skills change more often than VanillaBP and the cockpit are
+released. So this repository has no releases, and `gh skill install` takes the newest state.
 
 The skills link the reference documentation instead of copying it. So an agent which uses them
 reads the current wiki, not an old copy. Where a skill and the documentation disagree, the
@@ -59,8 +65,8 @@ Copy the directories below `skills/` into the place your agent reads. The usual 
 
 The skills load themselves when a task matches their description. So in most cases there is
 nothing to call. Some agents let you name a skill directly. There `/vanillabp`,
-`/vanillabp-upgrade-v1-to-v2`, `/business-cockpit` and `/business-cockpit-upgrade-to-blocking`
-do that.
+`/vanillabp-upgrade-v1-to-v2`, `/business-cockpit`, `/business-cockpit-upgrade-to-blocking` and
+`/business-cockpit-creator` do that.
 
 Give the agent the BPMN model when the task is about a process. The skills refuse to invent
 one. The general skill picks the blueprints it copies from by the element types the model
@@ -74,7 +80,7 @@ really contains.
 | [Platform wiki](https://github.com/vanillabp/adapter-platform-integration/wiki) | concepts, workflow modules, platform integration, configuration |
 | [spi-for-java](https://github.com/vanillabp/spi-for-java) | the annotations and interfaces applications use |
 | the wiki of each [BPMS adapter](https://github.com/vanillabp/adapter-platform-integration/wiki/BPMS-adapters) | everything specific to one engine |
-| [business-cockpit](https://github.com/vanillabp/business-cockpit) | the cockpit container, its extension points, how a customized cockpit is built, and the skill [`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator), which generates a cockpit of your own |
+| [business-cockpit](https://github.com/vanillabp/business-cockpit) | the cockpit container, its extension points, and how a customized cockpit is built |
 
 These skills are for people who build applications with VanillaBP. Skills for working on
 VanillaBP itself live in

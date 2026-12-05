@@ -42,7 +42,9 @@ Hub, which asks you to sign its contributor license agreement on your first pull
 ## Changing a skill and checking it
 
 A change is a text change: `SKILL.md`, a page below `references/`, or both. The front matter
-carries the name, the description an agent matches a task against, and the license. The
+carries the name, the description an agent matches a task against, the license, and in
+`compatibility` the versions of VanillaBP or of the Business Cockpit the skill is written for.
+When a skill starts to describe a newer version, change that field in the same pull request. The
 description decides whether a skill is loaded at all. So a change to it is a change to
 behaviour.
 

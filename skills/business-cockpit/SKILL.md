@@ -2,6 +2,7 @@
 name: business-cockpit
 description: Work with the VanillaBP Business Cockpit, the application which shows the cases and user tasks a workflow module reports. Covers connecting a workflow module and reporting into it, the details providers which fill a list column, serving a user task form, the dev shell for developing such forms, running the cockpit server, who sees which case, and where to start when somebody wants a cockpit of their own. Use whenever a task mentions the Business Cockpit, a task list or case list for business users, vanillabp.cockpit configuration keys, a @UserTaskDetailsProvider or @WorkflowDetailsProvider method, or a user task form.
 license: Apache-2.0
+compatibility: Written for VanillaBP Business Cockpit 1.0 and VanillaBP 2.0.
 metadata:
   author: vanillabp
   homepage: https://www.vanillabp.io
@@ -71,7 +72,7 @@ backend has a simulator of its own extends the dev shell simulator (`extends Dev
 What to build, for each user interface project of the module:
 
 - An app which calls the entry point of the dev shell package of the cockpit,
-  `<scope>/bc-dev-shell-<framework>`. A cockpit generated with [`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator) brings
+  `<scope>/bc-dev-shell-<framework>`. A cockpit generated with [`business-cockpit-creator`](https://github.com/vanillabp/skills/tree/main/skills/business-cockpit-creator) brings
   one such package per UI framework. The entry point follows the framework:
   `bootstrapDevShell(elementId, options)` in React, an application config and a bootstrap
   function in Angular, a component `DevShellApp` in Vue. What you hand it is the same everywhere:
@@ -94,7 +95,7 @@ styles and the same elements around it. If a form works and looks right in the d
 works and looks the same in the cockpit. Where the two differ, the dev shell has a bug. The wiki
 page above says where the dev shell differs from the cockpit on purpose. The full contract of a
 dev shell package is in
-[dev-shell.md](https://github.com/vanillabp/business-cockpit/blob/main/skills/business-cockpit-creator/references/dev-shell.md)
+[dev-shell.md](https://github.com/vanillabp/skills/blob/main/skills/business-cockpit-creator/references/dev-shell.md)
 of the skill `business-cockpit-creator`. Read it when the dev shell of your cockpit does not do
 what a part needs. Do not build a dev shell package of your own next to the one of the cockpit.
 
@@ -117,8 +118,7 @@ user. The cockpit then needs one, which is a job for `business-cockpit-creator`.
 
 Every organisation brings its own web framework, its own component library and its own design.
 So the cockpit delivers no user interface. A skill generates one instead: the skill
-[`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator). It lives in the `business-cockpit` repository, next to the interfaces
-it describes, because a copy anywhere else would go out of date.
+[`business-cockpit-creator`](https://github.com/vanillabp/skills/tree/main/skills/business-cockpit-creator), in the same repository as this one.
 
 The skill first asks the user about framework, design, languages, screens, lists and login. Then
 it generates two repositories: the user interface with its dev shells, and the backend
@@ -127,11 +127,8 @@ application with a local environment to run it. At the end it checks both agains
 Install it next to this one:
 
 ```bash
-gh skill install vanillabp/business-cockpit business-cockpit-creator@main
+gh skill install vanillabp/skills business-cockpit-creator
 ```
-
-Name `@main` until the cockpit 1.0 is released. Without a version, `gh skill` takes the newest
-release tag of the repository, and the releases before 1.0 do not hold the skill.
 
 Load that skill when the task is a new cockpit, its user interface or its backend application. Do
 not work from this page for that job.
