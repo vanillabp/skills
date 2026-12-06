@@ -244,8 +244,14 @@ test as an end-to-end test of the UI repository, against the TypeScript simulato
 [references/project.md](references/project.md#the-simulators) (`EXT-040`). It passes for a cockpit
 with areas and for one without, because the conformance modules offer both.
 
-1. Take the kit's repository at the commit of the version your module kit covers. The repository
-   has no tags. npm names the commit each published version was built from:
+1. Take the kit's repository at the version your module kit covers. Each release has a tag which
+   is the version itself, without a `v`, for example `1.0.0`:
+
+   ```bash
+   git clone --branch <version> https://github.com/vanillabp/business-cockpit-module-kit.git
+   ```
+
+   A snapshot such as `1.0.1-snapshot.3` has no tag. npm names the commit it was built from:
 
    ```bash
    npm view @vanillabp/bc-module-kit@<version> gitHead
