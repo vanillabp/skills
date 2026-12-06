@@ -164,13 +164,13 @@ Often there is more:
 ### Translated paths
 
 With more than one language (`Q-LANGUAGES`), each screen has one path per language by default
-(`Q-ROUTES`), for example `/tasks/4711` and `/aufgabe/4711`, or `/workflows/0815` and
-`/vorgang/0815`.
+(`Q-ROUTES`), for example `/tasks/4711` and `/aufgaben/4711`, or `/workflows/0815` and
+`/vorgaenge/0815`.
 
 - The path of every language works in every language of the user interface. An English user sends
   `/tasks/4711` to a German colleague, and the link opens the task for her.
 - After the screen opens, the address changes to the path of the viewer's language, here
-  `/aufgabe/4711`. The router replaces the address and adds no entry to the history, so the back
+  `/aufgaben/4711`. The router replaces the address and adds no entry to the history, so the back
   button does not lead to the foreign path. Query parameters stay as they are.
 - When the user switches the language, the address changes to the path of the new language in the
   same way.
@@ -180,16 +180,21 @@ With more than one language (`Q-LANGUAGES`), each screen has one path per langua
 
 The interview agrees on the words of the paths, see
 [interview.md](interview.md#check-an-answer-before-you-save-it). Propose these, and for another
-language words of the same kind. When `Q-WORDING` picks another word for a case, propose paths with
-that word, for example `/faelle` and `/fall/<id>` for `Fall`.
+language words of the same kind. A list has the plural, and the page of one task or case takes the
+path of its list with the id, in every language, as `/tasks/<id>` does in English: `/aufgaben/<id>`
+and `/vorgaenge/<id>` in German, not `/aufgabe/<id>` and `/vorgang/<id>`. That keeps the singular
+free for addresses of other systems, for example the feature
+[open a case by its business id](../features/open-a-case-by-business-id.md). When `Q-WORDING` picks
+another word for a case, propose paths with that word, for example `/faelle` and `/faelle/<id>`
+for `Fall`.
 
 |   Screen    |      English      |      German       |
 |-------------|-------------------|-------------------|
 | all tasks   | `/tasks`          | `/aufgaben`       |
 | my tasks    | `/my-tasks`       | `/meine-aufgaben` |
-| a user task | `/tasks/<id>`     | `/aufgabe/<id>`   |
+| a user task | `/tasks/<id>`     | `/aufgaben/<id>`  |
 | case list   | `/workflows`      | `/vorgaenge`      |
-| a case      | `/workflows/<id>` | `/vorgang/<id>`   |
+| a case      | `/workflows/<id>` | `/vorgaenge/<id>` |
 | dashboard   | `/dashboard`      | `/uebersicht`     |
 
 A path has no umlaut, so `ä` becomes `ae`, and so on. The link in a notification mail uses paths

@@ -375,6 +375,7 @@ adds to `CHECKLIST.md` as `CUST-` items, and how it fits into the plan, see
   Addresses for other systems: `/workflow/<businessId>` opens the one case with the business id, or
   the case list narrowed to the cases that share it. `/workflow/<workflowId>/<businessId>` names
   exactly one case. `/workflows?businessId=<businessId>` is the same lookup as a query parameter.
+  The words follow the language, for example `/vorgang/<businessId>` in German.
 
 Some features that once were planned as feature prompts are part of the skill itself now:
 the pictures of persons (`Q-AVATARS`), the overview of the user's rights, the logout at the

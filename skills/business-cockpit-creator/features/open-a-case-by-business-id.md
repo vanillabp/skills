@@ -11,6 +11,9 @@ into the cockpit with the business id:
 https://cockpit.example.com/workflow/LR-2026-0042
 ```
 
+The path takes the word for one case in the language of the link, for example
+`/vorgang/LR-2026-0042` in German.
+
 If exactly one case the user may see has this business id, the page of that case opens. A business
 id alone is not unique, though: several cases may share it, also cases of different workflows. Then
 the case list opens, narrowed to them. If no case has it, the case list says so. A system that
@@ -36,9 +39,9 @@ says: first the items in `CHECKLIST.md`, then the stories.
 Ask one question, the same way as the questions of the interview, and write the answer into
 `INTERVIEW.md` as the section `Q-BUSINESS-ID-LINK`:
 
-|          Id          |                                                                                                                                                                                                                                            Question                                                                                                                                                                                                                                            | Default the agent proposes |
-|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
-| `Q-BUSINESS-ID-LINK` | Which of the three addresses of [The three addresses](#the-three-addresses) does the cockpit offer: `/workflow/<businessId>`, `/workflow/<workflowId>/<businessId>`, `/workflows?businessId=<businessId>`, or several of them? Say when you ask: a business id alone is not unique. Several cases may share it, also cases of different workflows, and then the case list opens instead of a case. The form with `<workflowId>` is unique, because the BPMS gives every case an id of its own. | `/workflow/<businessId>`   |
+|          Id          |                                                                                                                                                                                                                                                                                                        Question                                                                                                                                                                                                                                                                                                       |                  Default the agent proposes                 |
+|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| `Q-BUSINESS-ID-LINK` | Which of the three addresses of [The three addresses](#the-three-addresses) does the cockpit offer: `/workflow/<businessId>`, `/workflow/<workflowId>/<businessId>`, `/workflows?businessId=<businessId>`, or several of them? The words follow the language, for example `/vorgang/<businessId>` and `/vorgaenge?businessId=<businessId>` in German. Say when you ask: a business id alone is not unique. Several cases may share it, also cases of different workflows, and then the case list opens instead of a case. The form with `<workflowId>` is unique, because the BPMS gives every case an id of its own. | `/workflow/<businessId>`, in German `/vorgang/<businessId>` |
 
 Before you propose the default, check the paths of `Q-ROUTES` in every language, see
 [Routes that are taken already](#routes-that-are-taken-already).
@@ -54,11 +57,11 @@ Read these sections of the skill before you write code:
 
 ## The three addresses
 
-|                Address                |                             What it opens                             |
-|---------------------------------------|-----------------------------------------------------------------------|
-| `/workflow/<businessId>`              | the one case with this business id, else the case list narrowed to it |
-| `/workflow/<workflowId>/<businessId>` | the case with this id, if its business id is the one of the address   |
-| `/workflows?businessId=<businessId>`  | the same as the first, as a query parameter of the case list          |
+|                Address                |                German                |                             What it opens                             |
+|---------------------------------------|--------------------------------------|-----------------------------------------------------------------------|
+| `/workflow/<businessId>`              | `/vorgang/<businessId>`              | the one case with this business id, else the case list narrowed to it |
+| `/workflow/<workflowId>/<businessId>` | `/vorgang/<workflowId>/<businessId>` | the case with this id, if its business id is the one of the address   |
+| `/workflows?businessId=<businessId>`  | `/vorgaenge?businessId=<businessId>` | the same as the first, as a query parameter of the case list          |
 
 - `<businessId>` is the business id of the case, field `businessId` in the GUI API. In a path it is
   one segment, encoded with `encodeURIComponent`. A business id may hold a `/`, and only the
@@ -70,27 +73,38 @@ Read these sections of the skill before you write code:
   cockpit keeps it as the id of the case, and the GUI API reads one case with
   `GET /workflow/{workflowId}`. It is unique across all cases, so this form names exactly one case.
   It is one encoded path segment as well.
-- The two paths are the same in every language, also with `Q-ROUTES` translated, like the pages of
-  a workflow module. Other systems build them, so they must not depend on the language of a user.
-- The query form uses the path of the case list of the language of the user, and the query
+- The two path forms start with the word for one case, the singular, in every language of
+  `Q-LANGUAGES`: `workflow` in English, `vorgang` in German, and `fall` when `Q-WORDING` picks
+  `Fall`. The case list and the case page have the plural, `/workflows` and `/workflows/<id>`, see
+  [Translated paths](../references/behaviour.md#translated-paths). So the singular is free for
+  these addresses. The form of every language works in every language, as every translated path
+  does, because another system builds one link for users of all languages. The router does not
+  replace it with the path of the viewer's language: it leads on to the case page or to the
+  narrowed list at once, and those take the language of the viewer.
+- The query form uses the path of the case list in the language of the user, and the query
   parameter keeps its name in every language. It is also the address of the narrowed list: when
   `/workflow/<businessId>` finds no case or several, the router replaces the path with the query
   form.
 
 ### Routes that are taken already
 
-The skill gives the page of a case the path `/workflows/<id>`, plural, and its translations such as
-`/vorgang/<id>`, see [Translated paths](../references/behaviour.md#translated-paths). So
-`/workflow/`, singular, is free in a cockpit that took the proposed paths. A router cannot tell a
-case id from a business id in the same place, though. So check every path of `Q-ROUTES` in every
-language before you propose the default:
+The skill gives the case list and the page of a case the plural in every language: `/workflows` and
+`/workflows/<id>`, `/vorgaenge` and `/vorgaenge/<id>`. So the singular is free in a cockpit that
+took the proposed paths. A cockpit generated earlier, or with other words in `Q-ROUTES`, may have
+its case page at the singular, for example `/vorgang/<id>` in German. A router cannot tell a case
+id from a business id in the same place. So check every path of `Q-ROUTES`, language by language,
+before you propose the default:
 
-- If no route starts with `/workflow/`, propose `/workflow/<businessId>`.
-- If one does, for example a case page at `/workflow/<id>`, do not offer the two path forms. The
-  case page keeps its path, because bookmarks and links of other users point to it. Propose the
-  query form instead, and tell the user why.
-- The two path forms do not collide with each other: they have one and two segments after
-  `/workflow/`, and an encoded id is always one segment.
+- If no route of any language starts with the singular of that language, propose the path forms
+  in every language.
+- If a route starts with the singular of a language, for example a case page at `/vorgang/<id>`,
+  leave out the path forms of that language. The case page keeps its path, because bookmarks and
+  links of other users point to it. The path forms of the other languages still work for every
+  user, because the form of every language works in every language. Tell the user which language
+  has no path form and why.
+- If the singular is taken in every language, propose the query form only.
+- The two path forms do not collide with each other: they have one and two segments after the
+  singular, and an encoded id is always one segment.
 
 ## What the user sees
 
@@ -172,6 +186,7 @@ in the column "Applies". Each end-to-end test names its item.
 | With a business id that no visible case has, the case list opens narrowed and says that no case has this business id, without saying whether such a case exists.                                                                                                                                                 |
 | The lookup and every request of the narrowed list (`POST /workflow`, `PUT /workflow` where the list uses it, the counts of its status line) send the business id in `businessIds`, and none of them sends it as a `SearchQuery`; a business id that is the start of another one does not find the other one.     |
 | `/workflow/<businessId>` takes the business id as one encoded path segment: `/workflow/A%2FB` looks up the business id `A/B`.                                                                                                                                                                                    |
+| The path forms of `Q-BUSINESS-ID-LINK` start with the singular of the word for a case in every language of `Q-LANGUAGES` whose singular no route of `Q-ROUTES` takes, and the form of every such language works in every language of the user interface.                                                         |
 | `/workflow/<workflowId>/<businessId>` asks `GET /workflow/{workflowId}` and opens the case page only when the case is visible and its business id equals the one of the address; an unknown or invisible case and a business id that differs all show the same "not found", and no list and no other case opens. |
 | A missing, empty or blank business id opens the whole case list and sends no `businessIds`.                                                                                                                                                                                                                      |
 | While the list is narrowed, the counts in the header toggle still count the whole list.                                                                                                                                                                                                                          |
