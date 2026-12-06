@@ -372,8 +372,9 @@ adds to `CHECKLIST.md` as `CUST-` items, and how it fits into the plan, see
 [A new wish of the customer](references/working-in-stories.md#a-new-wish-of-the-customer).
 
 - [Open a case by its business id](features/open-a-case-by-business-id.md)<br>
-  An address for other systems: one case with the business id opens its page, several open the
-  case list narrowed to them.
+  Addresses for other systems: `/workflow/<businessId>` opens the one case with the business id, or
+  the case list narrowed to the cases that share it. `/workflow/<workflowId>/<businessId>` names
+  exactly one case. `/workflows?businessId=<businessId>` is the same lookup as a query parameter.
 
 Some features that once were planned as feature prompts are part of the skill itself now:
 the pictures of persons (`Q-AVATARS`), the overview of the user's rights, the logout at the
