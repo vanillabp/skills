@@ -514,6 +514,59 @@ For them the interview answers `cockpit` or `none`:
   user interface. The application keeps no ID token, so `KeepTheIdTokenForTheLogout` is left out.
 - With `none`, the menu has no logout entry (`AUTH-012`), and `/logout` works as with `cockpit`.
 
+For `cockpit` and `none`, two lines of the chain above change. The line
+`.successHandler(new KeepTheIdTokenForTheLogout())` goes away, so `oauth2Login` keeps its own
+success handler, and the logout gets the handler below:
+
+```java
+.logout(logout -> logout
+    .logoutUrl("/logout")
+    .logoutSuccessHandler(new ShowTheSignedOutPage(properties.getJwt())))
+```
+
+```java
+/** Ends the login in the cockpit only and says so; the provider keeps its session. */
+class ShowTheSignedOutPage implements LogoutSuccessHandler {
+
+  private final JwtProperties jwtProperties;
+
+  ShowTheSignedOutPage(final JwtProperties jwtProperties) {
+    this.jwtProperties = jwtProperties;
+  }
+
+  @Override
+  public void onLogoutSuccess(final HttpServletRequest request,
+      final HttpServletResponse response, final Authentication authentication) throws IOException {
+    JwtSecurityContextRepository.clearCookie(jwtProperties, response);
+    final var startPage = ServletUriComponentsBuilder.fromContextPath(request).path("/")
+        .toUriString();
+    response.setStatus(HttpServletResponse.SC_OK);
+    response.setContentType(MediaType.TEXT_HTML_VALUE);
+    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+    response.getWriter().write("""
+        <!DOCTYPE html>
+        <html lang="en">
+        <head><meta charset="utf-8"><title>Signed out</title></head>
+        <body>
+        <p>You are signed out of the Business Cockpit.</p>
+        <p><a href="%s">Sign in again</a></p>
+        </body>
+        </html>
+        """.formatted(HtmlUtils.htmlEscape(startPage)));
+  }
+
+}
+```
+
+The page needs no rule in `authorizeHttpRequests`: Spring Security's `LogoutFilter` answers
+`/logout` before the chain asks for a login. With CSRF turned off, as in this chain, it takes a
+`GET` as well, so the plain link of the menu works. Write the page in the language of
+`Q-LANGUAGE-DEFAULT`, the language the user interface starts in (`I18N-002`). The language the user
+chose is a setting of the user, but the handler does not know the user: `LogoutFilter` runs before
+`PassiveJwtSecurityFilter` has read the cookie of the cockpit. A browser which logged in before the
+answer changed from `provider` may still hold the cookie `bc-id-token`. It does no harm: nothing
+reads it, and it ends with the browser session.
+
 ### A login form
 
 The user logs in with a form of the backend. Spring Security's `formLogin` takes the place of
@@ -1290,8 +1343,11 @@ They prove:
   backend does the same (`BE-009`),
 - the logout. With `Q-LOGOUT` `provider`, `/logout` deletes both cookies and sends the browser to
   the `end_session_endpoint` of Keycloak with `id_token_hint`, and the next request asks for a new
-  login (`BE-032`, `AUTH-007`). With `cockpit` or `none`, it deletes the cookie of the cockpit,
-  answers with the page that says so, and the session at Keycloak still holds (`AUTH-011`),
+  login (`BE-032`, `AUTH-007`). With `cockpit` or `none`, the login writes no `bc-id-token`, and
+  `/logout` answers 200 with the page that says so, without a `Location` header, and deletes the
+  cookie of the cockpit, so the GUI API answers 401 again. The page also answers a browser without
+  a login. The session at Keycloak still holds: the next visit of the start page comes back from
+  Keycloak with a new cookie of the cockpit, and the login form of Keycloak never shows (`AUTH-011`),
 - a browser that goes away. The test opens `GET /gui/api/v1/updates` with a login, closes the
   connection and waits for the next ping. The log of this test, `getAllOfThisTest()` of the
   `CapturedOutput` parameter (see [Quiet test output](#quiet-test-output)), then has no
