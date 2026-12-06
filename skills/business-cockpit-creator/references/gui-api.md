@@ -209,11 +209,13 @@ The groups come from this answer and not from the JWT. A token may carry few gro
 authenticated, but only its answer carries the cookie. The cockpit reads the user from the cookie,
 so exactly this request has no user yet, and the client asks again with the cookie.
 
-`/logout` deletes the cookie and sends the browser to the start page. With an OIDC login it ends the
-session at the provider as well, and the provider sends the browser back to the start page, see
+`/logout` deletes the cookie. With a login form it sends the browser to the start page. With an
+OIDC login and `Q-LOGOUT` `provider` it ends the session at the provider as well, and the provider
+sends the browser back to the start page. With `cockpit` or `none` it sends the browser nowhere and
+answers with a page that says the user is signed out, see
 [backend.md](backend.md#logging-out-at-the-provider). Your user interface only links to `/logout`
 as a whole page, never with a `fetch`: the browser has to follow the redirects to the provider and
-back.
+back, or show the page of the backend. With `none` the user interface has no link to `/logout`.
 
 ## Staying logged in
 
