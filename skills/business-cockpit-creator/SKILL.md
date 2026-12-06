@@ -46,6 +46,7 @@ This skill is the one that builds a cockpit.
 1. [Phase 2: generate](#phase-2-generate)
 1. [Phase 3: verify](#phase-3-verify)
 1. [Handing the cockpit over](#handing-the-cockpit-over)
+1. [Feature prompts](#feature-prompts)
 1. [The parts of this description](#the-parts-of-this-description)
 1. [What a cockpit user interface never does](#what-a-cockpit-user-interface-never-does)
 1. [How your user interface gets into the cockpit](#how-your-user-interface-gets-into-the-cockpit)
@@ -357,8 +358,27 @@ left. Do them in this order, and do them also when the request did not ask for t
    - publishing the UI jar, the types jar and the npm packages to the repositories of
      `Q-MAVEN-REPOSITORY` and `Q-NPM-SCOPE`;
    - updating the dependencies automatically (for example Renovate or Dependabot);
+   - metrics for the monitoring the organisation uses, see
+     [references/backend.md](references/backend.md#metrics);
    - while `Q-COCKPIT-VERSION` is a snapshot: moving both repositories to the release of the
      cockpit as soon as it is out. This is a next step, not a question.
+
+## Feature prompts
+
+A feature prompt adds one feature to a cockpit that this skill generated already. It is a file in
+the folder [features](features). The user runs it together with this skill, for example with "add
+the feature open-a-case-by-business-id". Each prompt says which question it asks, which items it
+adds to `CHECKLIST.md` as `CUST-` items, and how it fits into the plan, see
+[A new wish of the customer](references/working-in-stories.md#a-new-wish-of-the-customer).
+
+- [Open a case by its business id](features/open-a-case-by-business-id.md)<br>
+  An address for other systems: one case with the business id opens its page, several open the
+  case list narrowed to them.
+
+Some features that once were planned as feature prompts are part of the skill itself now:
+the pictures of persons (`Q-AVATARS`), the overview of the user's rights, the logout at the
+identity provider (`Q-LOGOUT`) and pages of the dev shell that drive a process
+(`devShellPages`).
 
 ## The parts of this description
 
