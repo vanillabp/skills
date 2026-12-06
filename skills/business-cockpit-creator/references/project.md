@@ -587,6 +587,17 @@ location /gui/api/v1/updates {
 The backend then needs no UI jar. It still has to trust the forwarded headers, in Spring Boot with
 `server.forward-headers-strategy=framework` or `native`.
 
+That setting is for the addresses of the cockpit itself. The workflow modules below `/wm/<id>/` get
+`X-Forwarded-*` headers only when `spring.cloud.gateway.server.webmvc.trusted-proxies` is set. Set
+it to the addresses of the nginx or the ingress only. Never set it to `.*`: then any client that
+reaches the backend directly could send `X-Forwarded-Prefix: /wm/other-module`. The nginx must
+overwrite what the browser sent, because its value comes first: it sets `X-Forwarded-Host` and
+`X-Forwarded-Proto` to its own values, and removes the prefix with
+`proxy_set_header X-Forwarded-Prefix "";`. A module knows its own id and never derives it from that
+header. See
+[backend.md](backend.md#behind-an-ingress-the-workflow-modules-below-wmid) and the wiki page
+[Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module).
+
 ## Developing against the backend
 
 Whatever `Q-HOSTING` says, a developer works on the user interface with the dev server of its

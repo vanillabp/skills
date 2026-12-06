@@ -95,7 +95,9 @@ Which screens exist is decided per organisation (`Q-SCREENS`). The minimum is:
 The paths are a proposal (`Q-ROUTES`). What matters is that every screen has an address that can be
 shared and bookmarked, and that a link into the middle works. With more than one language the paths
 are translated by default, see [Translated paths](#translated-paths). The pages of a workflow module
-always have `/<workflowModuleId>/<pageId>`, see [Extension points](#extension-points).
+always have `/<workflowModuleId>/<pageId>`, see [Extension points](#extension-points). Each screen
+also sets the title of the browser tab, see
+[The title of the browser tab](#the-title-of-the-browser-tab).
 
 The cockpit changes its screen inside the running application. A menu entry, a link, the back and
 forward buttons of the browser and every action that leads to another screen use the router of the
@@ -162,13 +164,13 @@ Often there is more:
 ### Translated paths
 
 With more than one language (`Q-LANGUAGES`), each screen has one path per language by default
-(`Q-ROUTES`), for example `/tasks/4711` and `/aufgabe/4711`, or `/workflows/0815` and
-`/vorgang/0815`.
+(`Q-ROUTES`), for example `/tasks/4711` and `/aufgaben/4711`, or `/workflows/0815` and
+`/vorgaenge/0815`.
 
 - The path of every language works in every language of the user interface. An English user sends
   `/tasks/4711` to a German colleague, and the link opens the task for her.
 - After the screen opens, the address changes to the path of the viewer's language, here
-  `/aufgabe/4711`. The router replaces the address and adds no entry to the history, so the back
+  `/aufgaben/4711`. The router replaces the address and adds no entry to the history, so the back
   button does not lead to the foreign path. Query parameters stay as they are.
 - When the user switches the language, the address changes to the path of the new language in the
   same way.
@@ -178,20 +180,52 @@ With more than one language (`Q-LANGUAGES`), each screen has one path per langua
 
 The interview agrees on the words of the paths, see
 [interview.md](interview.md#check-an-answer-before-you-save-it). Propose these, and for another
-language words of the same kind. When `Q-WORDING` picks another word for a case, propose paths with
-that word, for example `/faelle` and `/fall/<id>` for `Fall`.
+language words of the same kind. A list has the plural, and the page of one task or case takes the
+path of its list with the id, in every language, as `/tasks/<id>` does in English: `/aufgaben/<id>`
+and `/vorgaenge/<id>` in German, not `/aufgabe/<id>` and `/vorgang/<id>`. That keeps the singular
+free for addresses of other systems, for example the feature
+[open a case by its business id](../features/open-a-case-by-business-id.md). When `Q-WORDING` picks
+another word for a case, propose paths with that word, for example `/faelle` and `/faelle/<id>`
+for `Fall`.
 
 |   Screen    |      English      |      German       |
 |-------------|-------------------|-------------------|
 | all tasks   | `/tasks`          | `/aufgaben`       |
 | my tasks    | `/my-tasks`       | `/meine-aufgaben` |
-| a user task | `/tasks/<id>`     | `/aufgabe/<id>`   |
+| a user task | `/tasks/<id>`     | `/aufgaben/<id>`  |
 | case list   | `/workflows`      | `/vorgaenge`      |
-| a case      | `/workflows/<id>` | `/vorgang/<id>`   |
+| a case      | `/workflows/<id>` | `/vorgaenge/<id>` |
 | dashboard   | `/dashboard`      | `/uebersicht`     |
 
 A path has no umlaut, so `ä` becomes `ae`, and so on. The link in a notification mail uses paths
 of its own, see [Notifications](#notifications).
+
+### The title of the browser tab
+
+Each screen sets the title of the browser tab (`document.title`). So a user with several tabs open
+finds the right one, and the history and the bookmarks of the browser show what a page was
+(`NAV-038`). The title starts with what is specific to the screen. It ends with the short title of
+the application, `titleShort` from `GET /app/info`, after ` - `:
+
+|                Screen                |                                         Title of the tab                                         |
+|--------------------------------------|--------------------------------------------------------------------------------------------------|
+| a list                               | the name of the list as the header toggle or the menu shows it, for example `My tasks - Cockpit` |
+| a user task                          | the title of the task in the language of the user, for example `Check order 4711 - Cockpit`      |
+| a case                               | the title of the case in the language of the user                                                |
+| a page of a workflow module          | the label of its menu entry                                                                      |
+| the dashboard and every other screen | the name of the screen as the menu shows it                                                      |
+
+- The title is a text in the language of the user. It changes when the user switches the language,
+  like every other text.
+- Until a task or a case has loaded, the tab shows the word for a task or for a case
+  (`Q-WORDING`). The title of the task or the case replaces it when the data is there. If the data
+  does not load, the word stays.
+- The title has no count. A count changes often, and a tab title that keeps changing draws the eye
+  for nothing.
+- A task in a tab of its own (`Q-OWN-WINDOW`) gets the title of the task as well. There it matters
+  most, because the user switches between that tab and the list.
+- The title belongs to the cockpit. When a part of a workflow module sets `document.title`, the
+  cockpit sets its own title again on the next change of the screen.
 
 ## The header and the menu
 
@@ -231,9 +265,11 @@ of the user, and the initials are its placeholder, see [Pictures of persons](#pi
 
 Below the user come the menu entries: the screens of the interview, the notification settings and
 the entries of modules. Below the entries comes the language switch (`Q-LANGUAGE-SWITCH`), and at
-the end the logout. The logout ends the login at the identity provider as well, not only in the
-cockpit. Otherwise the next reload would log the user in again at once, see
-[backend.md](backend.md#logging-out-at-the-provider).
+the end the logout. By default the logout ends the login at the identity provider as well, not only
+in the cockpit. Otherwise the next reload would log the user in again at once, see
+[backend.md](backend.md#logging-out-at-the-provider). `Q-LOGOUT` can change that: with `cockpit`
+the logout ends the login in the cockpit only and shows a page that says so, and with `none` the
+menu has no logout entry.
 
 ### Pictures of persons
 

@@ -34,11 +34,12 @@ of the library reaches it by the component scan, exactly like the application yo
 10. [The user directory](#the-user-directory)
 11. [The pictures of persons](#the-pictures-of-persons)
 12. [The configuration](#the-configuration)
-13. [The docker-compose.yaml](#the-docker-composeyaml)
-14. [Quiet test output](#quiet-test-output)
-15. [The test that starts the application](#the-test-that-starts-the-application)
-16. [The integration tests of the backend](#the-integration-tests-of-the-backend)
-17. [The README](#the-readme)
+13. [Operations](#operations)
+14. [The docker-compose.yaml](#the-docker-composeyaml)
+15. [Quiet test output](#quiet-test-output)
+16. [The test that starts the application](#the-test-that-starts-the-application)
+17. [The integration tests of the backend](#the-integration-tests-of-the-backend)
+18. [The README](#the-readme)
 
 ## Spring Boot only
 
@@ -194,6 +195,8 @@ The module `application` depends on:
 - `spring-kafka` and `io.vanillabp.businesscockpit:bpms-protobuf-api`, without a version, when
   `Q-KAFKA` is yes. The library marks both optional.
 - `spring-boot-starter-mail` when `Q-MAIL` is yes. The library marks it optional.
+- `spring-boot-starter-actuator`, for the health of the application and the endpoint of the user
+  directory, see [Operations](#operations).
 - for the test, `spring-boot-starter-test`, the MongoDB module of Testcontainers and
   `io.vanillabp:test-utils` with scope `test` and without a version. The cockpit's BOM brings it
   through `vanillabp-bom`. See [Quiet test output](#quiet-test-output).
@@ -330,8 +333,8 @@ http
         .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
             staticRequestMatcher)
         .permitAll()
-        // the actuator is for operations: an application which exposes an endpoint writes a
-        // chain of its own for /actuator/** with an order below 99
+        // the actuator is for operations: its own chain with an order below 99 takes
+        // /actuator/** first, see "Operations"; this rule refuses whatever it leaves
         .requestMatchers(pathPattern("/actuator/**"))
         .denyAll()
         .anyRequest()
@@ -498,6 +501,19 @@ start page of the cockpit as a post-logout redirect URI of the client, see
 [The docker-compose.yaml](#the-docker-composeyaml). A real provider needs the address of the real
 cockpit there.
 
+All of this holds for the default answer of `Q-LOGOUT`, `provider`. Some organisations do not want
+the logout of the cockpit to end the session at the provider. The provider may serve many
+applications with one session, for example Entra ID, and its end signs the user out of all of them.
+For them the interview answers `cockpit` or `none`:
+
+- With `cockpit`, the logout handler deletes the cookie of the cockpit and keeps the session at the
+  provider. It does not redirect to the start page: the provider still knows the user, so the start
+  page would log the user in again at once, and the logout would seem to do nothing. Instead it
+  answers with a small HTML page of its own: the user is signed out of the cockpit, and a link leads
+  to the start page to sign in again (`AUTH-011`). The page needs no login and loads nothing of the
+  user interface. The application keeps no ID token, so `KeepTheIdTokenForTheLogout` is left out.
+- With `none`, the menu has no logout entry (`AUTH-012`), and `/logout` works as with `cockpit`.
+
 ### A login form
 
 The user logs in with a form of the backend. Spring Security's `formLogin` takes the place of
@@ -637,10 +653,9 @@ taken away counts the next day at the latest. A removed or disabled user loses t
 way: once the directory does not find a user it found before, the login token is not renewed any
 more and ends when it expires, twelve hours later at most. With the defaults the login ends at most
 26 hours after the change. Operations can empty the cache at once with the actuator endpoint
-`userdirectorycache`: a `DELETE` on `/actuator/userdirectorycache`. The GUI chain refuses
-`/actuator/**` to every user, so operations need a chain of their own for it, with an order below
-99; a management port of its own does not replace that chain. Like every actuator endpoint it
-is reachable only where operations exposes it. The directory with `configuration` reads memory and
+`userdirectorycache`: a `DELETE` on `/actuator/userdirectorycache`, with the user of operations.
+The chain and the exposure of the actuator are in [Operations](#operations). The directory with
+`configuration` reads memory and
 needs no cache. What the cockpit does with the answer:
 
 - A request of a user the directory does not know goes on, but without groups. The log warns once
@@ -947,6 +962,14 @@ business-cockpit:
 - `application.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
   With `behind` the application has the gateway route to the nginx instead, see
   [project.md](project.md#behind-the-backend-behind).
+- `management.*` exposes the health and the endpoint of the user directory, see
+  [Operations](#operations).
+- `spring.cloud.gateway.server.webmvc.trusted-proxies` is not set. Without it, a workflow module
+  below `/wm/<id>/` gets no `X-Forwarded-*` header, also no `X-Forwarded-Prefix`. A deployment
+  that needs them sets it to the addresses of the ingress only, never to `.*`: then any client
+  could send `X-Forwarded-Prefix: /wm/other-module`. A module knows its own id and never derives it
+  from that header. See [Operations](#operations) and the wiki page
+  [Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module).
 - With `Q-KAFKA`, `spring.kafka.bootstrap-servers`, `bpms-api.kafka.group-id-suffix` and
   `bpms-api.kafka.topics.workflow`, `.user-task` and `.workflow-module` switch on the reading of
   Kafka. The library also needs the system property `workerId`, so the `README.md` says how to set
@@ -985,9 +1008,116 @@ warning. So start it once and follow what it prints.
 
 `application-local.yaml` holds the values for `docker-compose.yaml`: the address of MongoDB, of
 Kafka, of Mailpit and of Keycloak, the client secret of the local realm, a JWT key for local use
-only and the BPMS API user. The `README.md` starts the application with the profile `local`.
+only, the BPMS API user and the user of operations. The `README.md` starts the application with
+the profile `local`.
 With `embedded` and `behind`, the profile `ui-dev-server` comes on top of it for a developer of the
 user interface, see [The route to the user interface](#the-route-to-the-user-interface).
+
+## Operations
+
+A running cockpit has to tell the platform whether it is alive and ready, give its metrics to the
+monitoring, let operations empty the cache of the user directory, and build the right addresses
+behind an ingress. This section collects what the generated backend does for that (`BE-037`,
+`BE-038`). Whatever is decided per deployment goes into the `README.md`, see
+[The README](#the-readme).
+
+### The actuator and its own security chain
+
+The module `application` adds `spring-boot-starter-actuator`, without a version. The library does
+not bring Actuator along; its endpoint `userdirectorycache` exists only in an application which has
+it. `application.yaml` exposes only what operations needs:
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        # userdirectorycache only when Q-USER-DIRECTORY is keycloak or ldap
+        include: health,userdirectorycache
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,mongo
+```
+
+The GUI chain refuses `/actuator/**` to every user, see [The login](#the-login). So the actuator
+gets a chain of its own, a bean named `actuatorHttpSecurity` with `@Order(98)`, an order below the
+99 of the GUI chain:
+
+- `securityMatcher("/actuator/**")`, so it takes nothing else,
+- `/actuator/health` and `/actuator/health/**` are open, because the platform asks them without a
+  login. They show no details: `management.endpoint.health.show-details` stays at its default,
+  `never`,
+- every other endpoint needs HTTP basic with one user of operations, built like the user of the
+  BPMS API chain, see [The BPMS API](#the-bpms-api). Its name and password come from the
+  environment variables `ACTUATOR_USERNAME` and `ACTUATOR_PASSWORD`, with values for local use in
+  `application-local.yaml`,
+- a `NullSecurityContextRepository`, CSRF off, and no redirect to a login page.
+
+A management port of its own (`management.server.port`) keeps the actuator away from the ingress.
+It does not replace the chain: the chain applies on that port as well.
+
+### Liveness and readiness
+
+With `probes.enabled`, the actuator answers `/actuator/health/liveness` and
+`/actuator/health/readiness`, also outside Kubernetes. On Kubernetes Spring Boot switches them on
+by itself.
+
+- Liveness asks only the state of the application. It never includes MongoDB. A database that is
+  down for a minute would otherwise restart every instance of the cockpit, and a restart does not
+  bring MongoDB back.
+- Readiness includes MongoDB (`mongo`). Without MongoDB the cockpit can answer no list, so the load
+  balancer should send no user there until it is back.
+
+### Metrics
+
+Actuator brings Micrometer, but the generated backend exposes no metrics by default. Which
+monitoring an organisation uses differs, so offer it as a next step at the hand-over, see
+[Handing the cockpit over](../SKILL.md#handing-the-cockpit-over). For Prometheus, add
+`micrometer-registry-prometheus` and `prometheus` to the exposure. The scraper then logs in like
+any other caller of the actuator chain, or reads the management port.
+
+### Behind an ingress: the addresses of the cockpit
+
+In production an ingress or a load balancer sits in front of the cockpit and often ends TLS there.
+The cockpit then has to build its addresses from the `X-Forwarded-*` headers of the ingress: the
+redirect URI of the login and the start page after the logout. Spring Boot does that with
+`server.forward-headers-strategy`, `native` or `framework`. On Kubernetes it chooses `native` by
+itself. With `native`, Tomcat accepts these headers only from the addresses
+of `server.tomcat.remoteip.internal-proxies`, by default the private networks.
+
+The generated `application.yaml` does not set the strategy, because it depends on the deployment.
+The `README.md` names it as a setting of a deployment behind an ingress.
+
+### Behind an ingress: the workflow modules below `/wm/<id>/`
+
+`server.forward-headers-strategy` is about the addresses of the cockpit itself. A workflow module
+behind the proxy of the cockpit, below `/wm/<id>/`, gets `X-Forwarded-*` headers only when
+`spring.cloud.gateway.server.webmvc.trusted-proxies` is set. Without it the gateway removes them
+all, also `X-Forwarded-Prefix: /wm/<id>`. The reactive gateway of the cockpit 0.4.x always sent
+them, so a module which needs them breaks silently after the upgrade.
+
+`trusted-proxies` is a Java regular expression for the addresses of the proxies the cockpit trusts.
+Set it to the addresses of the ingress only, for example `10\.0\.0\.5|10\.0\.0\.6`. Any value
+turns the headers on, also a pattern that matches no address: the module then gets only what the
+cockpit computes. The pattern decides whether the headers a client sent are kept. The gateway puts
+the value of a trusted ingress first and its own after it. So the ingress must overwrite the
+`X-Forwarded-*` headers a browser sends, not add to them.
+
+Never set it to `.*`. Then the cockpit trusts the headers of every client. A client that reaches
+the cockpit directly can send `X-Forwarded-Prefix: /wm/other-module`, and the module gets
+`/wm/other-module,/wm/<id>`, the value of the client first. A module that derives its id, and from
+it its rights, from this header could act as another module. A module knows its own id from its
+own configuration and never derives it from a header.
+
+The generated `application.yaml` does not set `trusted-proxies` either, because the addresses of
+the ingress differ per deployment. The `README.md` names the key, the rule and the warning. The
+wiki page
+[Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module)
+describes what a module receives in each case. Link it instead of copying it.
 
 ## The docker-compose.yaml
 
@@ -1158,14 +1288,17 @@ They prove:
   Keycloak and comes back with the cookie of the cockpit. Then `GET /gui/api/v1/app/current-user`
   shows the user with the groups from the user directory (`BE-007`). With `form`, the login form of the
   backend does the same (`BE-009`),
-- the logout. With `oidc`, `/logout` deletes both cookies and sends the browser to the
-  `end_session_endpoint` of Keycloak with `id_token_hint`, and the next request asks for a new login
-  (`BE-032`, `AUTH-007`),
+- the logout. With `Q-LOGOUT` `provider`, `/logout` deletes both cookies and sends the browser to
+  the `end_session_endpoint` of Keycloak with `id_token_hint`, and the next request asks for a new
+  login (`BE-032`, `AUTH-007`). With `cockpit` or `none`, it deletes the cookie of the cockpit,
+  answers with the page that says so, and the session at Keycloak still holds (`AUTH-011`),
 - a browser that goes away. The test opens `GET /gui/api/v1/updates` with a login, closes the
   connection and waits for the next ping. The log of this test, `getAllOfThisTest()` of the
   `CapturedOutput` parameter (see [Quiet test output](#quiet-test-output)), then has no
   `AuthenticationCredentialsNotFoundException`, and no error or warning about the closed connection
   (`BE-033`, `BE-034`),
+- the actuator: `/actuator/health/liveness` and `/actuator/health/readiness` answer without a
+  login, and every other endpoint answers 401 without the user of operations (`BE-037`),
 - every list of `Q-LIST-CONTROLLERS`: it answers, and it shows each test user only the user tasks
   and cases that user may see (`BE-004`). The simulator reports the data through the BPMS API
   first, then the test reads the lists as different users,
@@ -1185,9 +1318,9 @@ Two settings keep them fast and right:
 - A test that adds a user or a group to Keycloak or LDAP first empties the cache of the user
   directory, with `DELETE /actuator/userdirectorycache`. Otherwise the directory answers from its
   cache, for up to 14 hours, and the new user has no groups, see
-  [The user directory](#the-user-directory). The test properties expose this endpoint
-  (`management.endpoints.web.exposure.include`), and the test sends the request with a login, like
-  any request of the chain.
+  [The user directory](#the-user-directory). `application.yaml` exposes this endpoint with
+  keycloak and LDAP, and the test sends the request with the user of operations, see
+  [Operations](#operations).
 - A test that waits for a notification mail sets `business-cockpit.notification.interval` to `1s`,
   see [The configuration](#the-configuration).
 
@@ -1202,7 +1335,14 @@ The `README.md` of the backend repository says:
   developer adds further test users with other groups there, because the groups decide which
   user tasks and cases a user sees, and how to import the realm again,
 - which environment variables a real deployment sets: the MongoDB address, the JWT key, the BPMS
-  API user, the client secret of the provider, the mail server,
+  API user, the user of operations for the actuator, the client secret of the provider, the mail
+  server,
+- for a deployment behind an ingress, see [Operations](#operations):
+  `server.forward-headers-strategy` for the addresses of the cockpit, and `spring.cloud.gateway.server.webmvc.trusted-proxies` for
+  the workflow modules below `/wm/<id>/`, with the addresses of the ingress only, the warning
+  against `.*`, and a link to the wiki page
+  [Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module)
+  (`BE-038`),
 - the order of the builds, see [project.md](project.md#where-the-types-jar-is-built): the cockpit
   release, then the user interface, then this repository, the types jar and the application,
 - how the types build finds the types library on one machine, see
