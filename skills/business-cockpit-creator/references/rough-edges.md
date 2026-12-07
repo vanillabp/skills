@@ -10,25 +10,24 @@ before the first screen, not when something does not work.
 2. [Claiming overwrites](#claiming-overwrites)
 3. [Bulk actions do not say which ids they skipped](#bulk-actions-do-not-say-which-ids-they-skipped)
 4. [A search in the middle of a value uses no index well](#a-search-in-the-middle-of-a-value-uses-no-index-well)
-5. [Two filters on one path](#two-filters-on-one-path)
-6. [An event names the entity, not its new values](#an-event-names-the-entity-not-its-new-values)
-7. [`filterable` is not read by the server](#filterable-is-not-read-by-the-server)
-8. [A module may report a type of another user interface](#a-module-may-report-a-type-of-another-user-interface)
-9. [The update form has no offset](#the-update-form-has-no-offset)
-10. [The bundler rewrites `import()`](#the-bundler-rewrites-import)
-11. [`zone.js` in a module slows every part down](#zonejs-in-a-module-slows-every-part-down)
-12. [A data entry pulls in the framework](#a-data-entry-pulls-in-the-framework)
-13. [A shared chunk carries the framework into a data entry](#a-shared-chunk-carries-the-framework-into-a-data-entry)
-14. [Vue in a shadow root](#vue-in-a-shadow-root)
-15. [Angular in a shadow root](#angular-in-a-shadow-root)
-16. [Removing a web component before its answer](#removing-a-web-component-before-its-answer)
-17. [A component library keeps destroyed rows](#a-component-library-keeps-destroyed-rows)
-18. [What needs a newer cockpit](#what-needs-a-newer-cockpit)
-19. [The JDK client and the Vite dev server](#the-jdk-client-and-the-vite-dev-server)
-20. [An open update stream keeps Playwright waiting](#an-open-update-stream-keeps-playwright-waiting)
-21. [A MUI Snackbar closes on a click elsewhere](#a-mui-snackbar-closes-on-a-click-elsewhere)
-22. [A toast outside a modal dialog cannot be clicked](#a-toast-outside-a-modal-dialog-cannot-be-clicked)
-23. [The scroll bar stops short of the end in Chromium](#the-scroll-bar-stops-short-of-the-end-in-chromium)
+5. [An event names the entity, not its new values](#an-event-names-the-entity-not-its-new-values)
+6. [`filterable` is not read by the server](#filterable-is-not-read-by-the-server)
+7. [A module may report a type of another user interface](#a-module-may-report-a-type-of-another-user-interface)
+8. [The update form has no offset](#the-update-form-has-no-offset)
+9. [The bundler rewrites `import()`](#the-bundler-rewrites-import)
+10. [`zone.js` in a module slows every part down](#zonejs-in-a-module-slows-every-part-down)
+11. [A data entry pulls in the framework](#a-data-entry-pulls-in-the-framework)
+12. [A shared chunk carries the framework into a data entry](#a-shared-chunk-carries-the-framework-into-a-data-entry)
+13. [Vue in a shadow root](#vue-in-a-shadow-root)
+14. [Angular in a shadow root](#angular-in-a-shadow-root)
+15. [Removing a web component before its answer](#removing-a-web-component-before-its-answer)
+16. [A component library keeps destroyed rows](#a-component-library-keeps-destroyed-rows)
+17. [What needs a newer cockpit](#what-needs-a-newer-cockpit)
+18. [The JDK client and the Vite dev server](#the-jdk-client-and-the-vite-dev-server)
+19. [An open update stream keeps Playwright waiting](#an-open-update-stream-keeps-playwright-waiting)
+20. [A MUI Snackbar closes on a click elsewhere](#a-mui-snackbar-closes-on-a-click-elsewhere)
+21. [A toast outside a modal dialog cannot be clicked](#a-toast-outside-a-modal-dialog-cannot-be-clicked)
+22. [The scroll bar stops short of the end in Chromium](#the-scroll-bar-stops-short-of-the-end-in-chromium)
 
 ## Assigning makes a candidate
 
@@ -68,16 +67,6 @@ was typed. On a large list such a search reads many documents and takes time.
 MongoDB offers no good search for this. A field is either searched with a regular expression, which
 cannot use an index well for a match in the middle of a value, or with a full-text index, which
 matches whole words and has one index per collection. Better ways are being worked on separately.
-
-## Two filters on one path
-
-Conditions on different paths are joined with AND. Two conditions on the same path are meant to be
-joined with OR, but the server does not do that yet. The list and the count answer 500, and the
-suggestions for a search field join the two with AND. Your user interface does not offer it for
-now: when the user sets a filter on a path, remove the old entry for that path first, then add the
-new one.
-
-By intent this is no error, and a later version joins the two with OR.
 
 ## An event names the entity, not its new values
 
