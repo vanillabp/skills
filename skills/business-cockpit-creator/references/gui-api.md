@@ -489,11 +489,11 @@ list that is slow, see
 
 `caseInsensitive` switches on the option `i`. Otherwise upper and lower case are told apart.
 
-Entries with different paths are joined with AND. Entries with the same `path` are meant to be
-joined with OR, but the server does not do that yet. Today the list and the count answer 500 for
-two entries with the same `path`, and the suggestions for a search field join them with AND. Two
-entries without a `path` count as the same path. So send one entry per path for now. When the user sets a filter on a path, remove the old entry for
-that path first, see [rough-edges.md](rough-edges.md#two-filters-on-one-path).
+Entries with different paths are joined with AND. Entries with the same `path` are joined with
+OR, and so are entries without a `path`. So two entries on `details.name`, one for `Anna` and one
+for `Bert`, find the rows of Anna and the rows of Bert. The list, its update, the count and the
+suggestions of a search field all join them the same way. A filter which offers several values of
+one column sends one entry per value on the same path.
 
 A field that looks like a filter and is not one: `businessIds` of `WorkflowsRequest` is an exact
 match on the field `businessId` and not a search pattern. `POST /workflow`, `PUT /workflow` and

@@ -1460,8 +1460,9 @@ as it was typed, without escaping it. The server takes it as plain text, see
 ### A filter per column
 
 For each column the user can set a search term that filters on the server,
-and remove it again. Only one filter per path, see
-[rough-edges.md](rough-edges.md#two-filters-on-one-path). A button resets all searches.
+and remove it again. A new term replaces the old one of that column. Several terms on one column
+would be joined with OR, see [gui-api.md](gui-api.md#filtering-over-reported-business-data). A
+button resets all searches.
 
 ### Sorting
 
