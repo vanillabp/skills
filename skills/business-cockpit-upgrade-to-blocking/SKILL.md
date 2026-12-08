@@ -41,8 +41,7 @@ second upgrade to do along with this one, from Spring Boot 3 to 4 and from Java 
 begins. An application already on `0.4.x` has that part behind it. Only the step from reactive
 to blocking is left.
 
-The target is `1.0.0`, the first release built on the blocking runtime. Until it is out, build
-against the snapshot of `main`. The versions between `0.4.x` and `1.0.0` are kept for further
+The target is `1.0.0`, the first release built on the blocking runtime. The versions between `0.4.x` and `1.0.0` are kept for further
 releases of the reactive line. So a version in that range is still a starting point of this
 upgrade, not a target.
 

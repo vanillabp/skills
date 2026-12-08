@@ -607,13 +607,10 @@ backend: the address of your cockpit and the user of `Q-BPMS-API-USER` go below
 `vanillabp.cockpit.rest` in its `application.yaml`, and the address of your cockpit into
 `<module>.cockpit.base-url`.
 
-Until their versions are released, the blueprints depend on snapshots, and running them as
-snapshots is right, not a question: of VanillaBP, today
-`2.0.0-SNAPSHOT`, and of the Business Cockpit, today `1.0.0-SNAPSHOT`, the same snapshot as
-[What needs a newer cockpit](references/rough-edges.md#what-needs-a-newer-cockpit) names. Both are
-in the snapshot repository of Maven Central, `https://central.sonatype.com/repository/maven-snapshots/`,
-which needs no token. When the build of a blueprint does not find them, add this repository with
-snapshots enabled, for example in the `settings.xml` of Maven, and build again. Missing jars are no
+The blueprints are built against the releases of VanillaBP, `2.0.1`, and of the Business Cockpit,
+`1.0.0`, the version which
+[What needs a newer cockpit](references/rough-edges.md#what-needs-a-newer-cockpit) names. Both come
+from Maven Central, so a blueprint needs no extra repository and no token. Missing jars are no
 reason to leave `EXT-058` out.
 
 Where a blueprint draws the title of a user task, it takes the text

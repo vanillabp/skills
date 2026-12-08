@@ -471,7 +471,7 @@ Each `SearchQuery` has three fields and becomes one condition:
 `path` is the path in the document, the same as for `sort` and the same as `path` of a column. If
 it is missing, the server searches two fields, and a row matches when one of them does. The first is
 `detailsFulltextSearch`, the full text the workflow module has put together itself, see
-[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit/wiki/Reporting-workflows-and-user-tasks).
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks).
 The second is `note`, the note the users keep on the user task or case. Nothing else is searched:
 what was neither reported nor written into a note cannot be found.
 

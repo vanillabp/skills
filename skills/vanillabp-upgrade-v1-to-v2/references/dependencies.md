@@ -47,15 +47,15 @@ artifact as well.
 <dependency>
   <groupId>io.vanillabp</groupId>
   <artifactId>camunda7-adapter-spring-boot</artifactId>
-  <version>2.0.0</version>
+  <version>2.0.1</version>
 </dependency>
 ```
 
 | BPMS | Spring Boot | Quarkus | Version |
 |---|---|---|---|
-| Camunda 7 | `io.vanillabp:camunda7-adapter-spring-boot` | `io.vanillabp:camunda7-adapter-quarkus` | `2.0.0` |
-| Camunda 8 | `io.vanillabp:camunda8-adapter-spring-boot` | `io.vanillabp:camunda8-adapter-quarkus` | `2.0.0` plus the cluster line, e.g. `2.0.0-8.9` |
-| Process-Engine-API | `io.vanillabp:process-engine-api-adapter-spring-boot` | `io.vanillabp:process-engine-api-adapter-quarkus` | `2.0.0` |
+| Camunda 7 | `io.vanillabp:camunda7-adapter-spring-boot` | `io.vanillabp:camunda7-adapter-quarkus` | `2.0.1` |
+| Camunda 8 | `io.vanillabp:camunda8-adapter-spring-boot` | `io.vanillabp:camunda8-adapter-quarkus` | `2.0.1` plus the cluster line, e.g. `2.0.1-8.9` |
+| Process-Engine-API | `io.vanillabp:process-engine-api-adapter-spring-boot` | `io.vanillabp:process-engine-api-adapter-quarkus` | `2.0.1` |
 
 Adapters are released on their own, apart from the platform, so they carry their own version.
 Let `io.vanillabp:vanillabp-bom` manage the platform artifacts, and pin the adapter version
@@ -70,7 +70,7 @@ is part of its version. A coordinate written without it resolves to nothing:
 <dependency>
   <groupId>io.vanillabp</groupId>
   <artifactId>camunda8-adapter-spring-boot</artifactId>
-  <version>2.0.0-8.9</version>
+  <version>2.0.1-8.9</version>
 </dependency>
 ```
 
