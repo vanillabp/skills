@@ -206,7 +206,7 @@ event.
 The `version` attribute picks the method now, on `@UserTaskDetailsProvider` and also on
 `@WorkflowDetailsProvider`. Version 1 ignored it, so a method with a `version` served every model
 version. Check each hit of the grep. A method without the attribute still serves every version.
-[Which versions of your model a method serves](https://github.com/vanillabp/business-cockpit/wiki/Reporting-workflows-and-user-tasks#which-versions-of-your-model-a-method-serves)
+[Which versions of your model a method serves](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#which-versions-of-your-model-a-method-serves)
 has the details.
 
 An application which extends the dev shell simulator now gets its defaults, among them

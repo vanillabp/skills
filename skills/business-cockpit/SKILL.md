@@ -35,7 +35,7 @@ reports on its own. Your business code only has to fill in what a list column sh
 - [Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module)
   is the first page: the dependency, how a module registers itself, and whether the reports
   travel over REST or Kafka.
-- [Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit/wiki/Reporting-workflows-and-user-tasks)
+- [Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks)
   is the page you come back to: the provider methods, the business data which fills a column,
   who may see a module, and how to report a change your own code made.
 - [Templates](https://github.com/vanillabp/business-cockpit/wiki/Templates) renders the title and
