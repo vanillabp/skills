@@ -903,7 +903,14 @@ interface.
 
 The simulator (1 and 3) stands in for the cockpit backend. It does not copy the whole behaviour of
 the cockpit. It answers what the tests need, and it keeps its data in memory only, like the dev
-shell simulator:
+shell simulator.
+
+The browser of a test opens the address of the simulator, never the one of the dev server, as a
+developer opens the backend and not the dev server, see
+[Developing against the backend](#developing-against-the-backend). The simulator answers its own
+paths and passes every other path to the dev server of `packages/ui`. So the user interface and
+the GUI API share one origin, the login cookie travels along, and the user interface runs with
+its default base path. The simulator answers:
 
 - The GUI API under `/gui/api/v1`, with the update stream. It sends the events of the stream when
   a test changes its data. The user interface reads the base path of the GUI API from its
@@ -919,7 +926,11 @@ shell simulator:
   `id` or `title`. A simulator that accepts more than the cockpit lets a wrong setup script pass,
   and the same script fails against the backend. A contract test of the simulator proves it: for
   every operation of the BPMS API file it sends one valid request and one without a required
-  field, and expects the status codes the file names (`PKG-070`).
+  field, and expects the status codes the file names (`PKG-070`). No released jar holds
+  `v1_1.yaml`: the artifact `bpms-api` on Maven Central is a pom only. So
+  `scripts/fetch-openapi.mjs` loads it as the raw file at the release tag,
+  `https://raw.githubusercontent.com/vanillabp/business-cockpit/<version>/apis/bpms-api/openapi/v1_1.yaml`,
+  next to the two files from the jars. It sends no token there.
 - For the dev shells, the official GUI API below `/official-api/gui/api/v1` and the choice of a
   user below `/dev-shell/user/**`, the same calls the dev shell simulator of VanillaBP answers, see
   [dev-shell.md](dev-shell.md#the-dev-shell-simulator). This includes
@@ -938,7 +949,9 @@ shell simulator:
   group, who sees no module that names groups, and the users of each blueprint application of
   [How you know it is done](../SKILL.md#how-you-know-it-is-done), with the ids and groups of its
   `docker/dev-shell-simulator.yaml`. The header button of a blueprint, for example, answers only
-  to a member of the group named there. The end-to-end tests, the dev shells and
+  to a member of the group named there. Several applications name the same user id with other
+  groups, for example `jane`. All blueprints report to the one cockpit, so such a user gets the
+  groups of every application together. The end-to-end tests, the dev shells and
   `keycloak/realm.json` of the backend use the same users, see
   [backend.md](backend.md#the-docker-composeyaml) (`PKG-071`, `BE-036`).
 - The built parts of the three test modules, below `/wm/react-module/`, `/wm/vue-module/` and

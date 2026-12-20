@@ -1274,7 +1274,7 @@ writes that file for local development:
   [project.md](project.md#the-simulator-of-the-ui-repository). These are one user per group of
   `Q-VISIBLE-GROUPS` and `Q-SUB-LISTS`, one user in no group, and the users of each blueprint
   application of the last check, with the ids and groups of its `docker/dev-shell-simulator.yaml`
-  (`BE-036`). So the guide to try the cockpit by hand and the blueprints work without editing the
+  (`BE-036`). A user id that several applications name gets the groups of all of them. So the guide to try the cockpit by hand and the blueprints work without editing the
   realm.
 
 There is no mapper for a claim `groups`. The cockpit takes the groups of a user from the user

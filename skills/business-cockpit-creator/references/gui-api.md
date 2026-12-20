@@ -48,6 +48,13 @@ Business Cockpit blueprints use. Use it in the same way. It is a dev dependency 
 build needs Node 24 or newer (`"engines": { "node": ">=24" }`) and nothing else: no Java, and no
 download while it runs.
 
+The generator calls the compiler API of the npm package `typescript`. TypeScript 7 no longer has
+this API, and with it the generator stops at once with
+`Cannot read properties of undefined (reading 'AnyKeyword')`. Its peer range still allows 7. So
+pin `typescript` to 6.0 (for example `6.0.3`) in every workspace that runs the generator. Then
+look that `node_modules/typescript` at the root is 6.0 as well, because the generator takes the
+copy npm put at the root.
+
 `openapi-ts.config.mjs` holds the options, with one job per OpenAPI file. The plugins and their
 options are those of the blueprints:
 
