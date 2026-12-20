@@ -14,6 +14,7 @@ which support the standard.
 |---|---|
 | [`vanillabp`](skills/vanillabp) | Builds a new application from a BPMN model, or adds a BPMN scenario to an existing one. It picks the matching [blueprints](https://github.com/vanillabp-blueprints) and combines them |
 | [`vanillabp-upgrade-v1-to-v2`](skills/vanillabp-upgrade-v1-to-v2) | Looks through a VanillaBP 1 project for everything the upgrade to version 2 touches, then applies it |
+| [`vanillabp-under-load`](skills/vanillabp-under-load) | Puts an application or a BPMN model under load. It asks for what the model does not say, writes a load profile next to the BPMN, generates a load project after the blueprint [`module-under-load`](https://github.com/vanillabp-blueprints/blueprints/tree/main/blueprints-modules/module-under-load), runs it once at a small size and names the setting which ran out first |
 | [`business-cockpit`](skills/business-cockpit) | Leads a question about the [Business Cockpit](https://github.com/vanillabp/business-cockpit) to the page which answers it: reporting from a workflow module, serving a user task form, and running a cockpit. For a cockpit of your own it points to the skill `business-cockpit-creator` |
 | [`business-cockpit-upgrade-to-blocking`](skills/business-cockpit-upgrade-to-blocking) | Looks through a customized [Business Cockpit](https://github.com/vanillabp/business-cockpit) application for everything the move from reactive WebFlux to blocking Spring MVC on virtual threads touches, then applies it |
 | [`business-cockpit-creator`](skills/business-cockpit-creator) | Generates a Business Cockpit that fits your tech stack, as two repositories: the user interface in the web framework you choose, with its dev shells, and the backend on the business-cockpit library with login, list controllers and a docker-compose file. It interviews you first, plans the work as small stories in the repository, builds them one by one and checks the result against a versioned checklist |
@@ -65,8 +66,8 @@ Copy the directories below `skills/` into the place your agent reads. The usual 
 
 The skills load themselves when a task matches their description. So in most cases there is
 nothing to call. Some agents let you name a skill directly. There `/vanillabp`,
-`/vanillabp-upgrade-v1-to-v2`, `/business-cockpit`, `/business-cockpit-upgrade-to-blocking` and
-`/business-cockpit-creator` do that.
+`/vanillabp-upgrade-v1-to-v2`, `/vanillabp-under-load`, `/business-cockpit`,
+`/business-cockpit-upgrade-to-blocking` and `/business-cockpit-creator` do that.
 
 Give the agent the BPMN model when the task is about a process. The skills refuse to invent
 one. The general skill picks the blueprints it copies from by the element types the model
