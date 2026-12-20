@@ -932,7 +932,10 @@ its default base path. The simulator answers:
   against `apis/bpms-api/openapi/v1_1.yaml` of `business-cockpit` at `Q-COCKPIT-VERSION`: it keeps
   a user task by its `userTaskId` and a case by its `workflowId`, it takes `id` as the id of the
   event, and it answers 400 to a report that misses a required field, for example `userTaskId`,
-  `id` or `title`. A simulator that accepts more than the cockpit lets a wrong setup script pass,
+  `id` or `title`. The file is not complete there: cockpit 1.0.0 also refuses a registration of a
+  module without `uri` (`POST /bpms/api/v1_1/workflow-module/{id}`) with 400, although the file
+  marks only `id` as required. So the simulator requires `uri` as well, and the contract test
+  checks it. A simulator that accepts more than the cockpit lets a wrong setup script pass,
   and the same script fails against the backend. A contract test of the simulator proves it: for
   every operation of the BPMS API file it sends one valid request and one without a required
   field, and expects the status codes the file names (`PKG-070`). No released jar holds

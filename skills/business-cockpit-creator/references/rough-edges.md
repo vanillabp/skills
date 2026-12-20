@@ -375,3 +375,8 @@ test reports a task while another one compares a count. Such a test fails now an
 when it runs alone. Set `workers: 1` in `playwright.config.ts`, and let each test start from a known
 state, for example by removing the settings it changes when it logs in.
 
+The rows of a list need the same care. A list loads one page of `Q-PAGE-SIZE` rows, and the tasks
+earlier tests reported fill that page and every count. So give the simulator a request of its own
+that forgets all reported user tasks and cases, for example `DELETE /simulator-api/data`, and call
+it before each test that reads a list or a count. The modules and the settings stay.
+
