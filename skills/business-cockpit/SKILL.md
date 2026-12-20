@@ -27,6 +27,28 @@ The cockpit has three sides, and nearly every question belongs to exactly one of
 | the cockpit server | the application storing the reports and answering the GUI API | [Running the Business Cockpit](https://github.com/vanillabp/business-cockpit/wiki/Running-the-Business-Cockpit) |
 | the user interface | what the browser runs | the description named below |
 
+## The blueprints show a workflow module in the cockpit
+
+The [blueprints](https://github.com/vanillabp-blueprints) are small applications you can run.
+Some of them show a workflow module which reports into the cockpit and brings its parts for
+people: the forms of user tasks, the page of a case, an extension of the header. Start from them
+when you build such a module, and read the wiki pages below for the reasons.
+
+Which blueprints exist is written in one file, the catalogue:
+
+```
+https://raw.githubusercontent.com/vanillabp-blueprints/.github/main/blueprints.yaml
+```
+
+The entries with `category: cockpit` are the ones about the cockpit. This page keeps no list of
+them on purpose, so a new one counts the day it is in the catalogue. For most of them the end of
+the name says which part an entry shows: `-backend` is the workflow module, `-frontend` the parts
+for people in one UI framework, and `-application` a runnable application which serves both and
+reports to a cockpit. The `summary` of an entry says the rest. Each entry links its repository
+and its `AGENTS.md`. The skill `vanillabp` builds the module from these entries, and its page
+[The blueprint catalogue](https://github.com/vanillabp/skills/blob/main/skills/vanillabp/references/catalogue.md)
+says what the fields mean.
+
 ## Reporting from a workflow module
 
 One dependency and a few configuration keys connect a module to a cockpit. The module then
@@ -46,7 +68,8 @@ reports on its own. Your business code only has to fill in what a list column sh
 ## Serving a form for a user task
 
 A user task in the cockpit is a row in a list until somebody opens it. What they then see comes
-out of the workflow module. Module federation loads it into the cockpit's page.
+out of the workflow module. The cockpit loads it at runtime, as an ES module which defines a web
+component.
 
 - [User task forms and status sites](https://github.com/vanillabp/business-cockpit/wiki/User-task-forms-and-status-sites)
   is this contract from the module's side: what it offers, how it builds, and the columns it

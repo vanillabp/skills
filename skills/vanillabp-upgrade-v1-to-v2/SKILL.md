@@ -21,6 +21,34 @@ What changes are dependencies, configuration and a few behaviors.
 Do not confuse this with BPMS migration. That means moving workflows from one engine to
 another, and it is a different topic entirely.
 
+## The target: a module like the blueprints
+
+The [blueprints](https://github.com/vanillabp-blueprints) show what a workflow module on
+VanillaBP 2 looks like. Each one is a small application you can run, on Spring Boot and on
+Quarkus. An upgraded module looks like them in everything this upgrade touches: the
+dependencies, the `META-INF/workflow-module` descriptor, the configuration files and their keys,
+the workflow services without a transaction annotation, and the tests.
+
+Pick the blueprints in step 0, from the catalogue. It is the only list of them. Fetch it in its
+raw form:
+
+```
+https://raw.githubusercontent.com/vanillabp-blueprints/.github/main/blueprints.yaml
+```
+
+Take the `module-*` entry which matches the structure of the project, for example
+`module-single` for one workflow module or `module-multi` for several, on the platform the
+project has after step 1. Add the entries whose `covers.bpmn` matches the element types of its
+models. `module-single` stores the aggregates with JPA. If the project stores them another way,
+for example in MongoDB, add the persistence entry which matches. If the application
+reports to the Business Cockpit, add the entries with `category: cockpit` whose summary matches
+what it reports. Read the `AGENTS.md` of each, which the catalogue links as
+`platforms.<platform>.agents_md`. Write the chosen blueprints into the list of step 0.
+
+The blueprints are the picture of the result, not a template to copy. The business code and the
+layout of the project stay as they are. Compare each changed file with its counterpart in the
+blueprint, and take the blueprint's form where the upgrade changes that file anyway.
+
 ## How to run this
 
 Look first, report, then change. If you apply an upgrade blindly, you cannot tell later which
@@ -80,7 +108,9 @@ what each finding means. Write down a list of what you found before you touch a 
   through [references/business-cockpit.md](references/business-cockpit.md) as well,
 - every test which drives a workflow from outside the VanillaBP classes, and which processes
   those tests cover. [references/tests.md](references/tests.md) says how to find them and what
-  counts.
+  counts,
+- the blueprints which show the target, as
+  [The target: a module like the blueprints](#the-target-a-module-like-the-blueprints) says.
 
 Show that list to the user, with the count per item. It is also the checklist you tick off.
 
@@ -144,7 +174,8 @@ is in [references/dependencies.md](references/dependencies.md). On Camunda 8 the
 names the minor version of the cluster you talk to. So decide which one that is before you
 write the coordinate. Then build. The compiler points straight at the three removed overloads
 and at `@BpmnProcess.primary`. Persistence needs nothing here. What version 1 could do, JPA and
-MongoDB through Spring Data, version 2 does out of the box.
+MongoDB through Spring Data, version 2 does out of the box. The `pom.xml` or the build file of
+the chosen blueprints shows the dependencies of a module and of its application on version 2.
 
 An application which reports to the Business Cockpit swaps its cockpit adapter in the same step.
 [references/business-cockpit.md](references/business-cockpit.md) has the artifacts. Imports from
@@ -161,10 +192,12 @@ Version 1 derived it from `spring.application.name`, from the name of the module
 configuration file, or from a static bean method which returns a `WorkflowModuleProperties`.
 That type is gone. So find every one of the three and replace it with the descriptor. Keep the
 ids you had. They name BPMS tenants and resource directories. If you change one, the running
-workflows of that module lose their configuration.
+workflows of that module lose their configuration. The chosen `module-*` blueprint shows where
+the descriptor lies and what it holds.
 
 Then move the configuration key by key, following
-[references/configuration.md](references/configuration.md). Start the application afterwards
+[references/configuration.md](references/configuration.md). The configuration files of the chosen
+blueprints show the layout the keys end up in. Start the application afterwards
 and follow the startup messages. They name every missing key. Most cockpit keys stay where they
 are. [references/business-cockpit.md](references/business-cockpit.md) lists the ones which are
 gone, and says when a module's cockpit section ends the start. Ask the user for the value of
@@ -184,7 +217,7 @@ is step 4. Then run them after step 4.
 
 Remove `@Transactional` from workflow services. Check that nothing else wraps a `@WorkflowTask`
 method in a transaction of its own. [references/code-changes.md](references/code-changes.md)
-shows before and after.
+shows before and after, and the workflow services of the blueprints show the result.
 
 Before you delete an annotation, check whether the class is also the business service. Small
 projects often keep both in one class, and the business methods still need their transaction.
@@ -208,7 +241,9 @@ are the things which changed although your code did not. Several of them need a 
 an edit.
 
 Before you call the upgrade done, go through the `UPGRADE.md` items from step 0 once more. Every
-one of them should be ticked off or carry its reason.
+one of them should be ticked off or carry its reason. Then compare the changed files once more
+with the chosen blueprints. A difference which the upgrade touched and which has no reason of
+its own is a step you missed.
 
 ## Two decisions that are easy to miss
 
@@ -243,6 +278,9 @@ meant to go away once nobody depends on it. Ask the VanillaBP team if you need a
 Everything here follows
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1).
 That page decides, and it wins where this skill is out of date.
+
+The blueprints are the picture of the upgraded module, as
+[The target: a module like the blueprints](#the-target-a-module-like-the-blueprints) says.
 
 The `UPGRADE.md` files from step 0 are the list to check against, so that nothing is left out.
 They are written for contributors. So they are shorter about the reasons, and where one of them
