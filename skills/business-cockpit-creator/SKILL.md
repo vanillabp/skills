@@ -233,104 +233,15 @@ item, run its test or check it by hand, and write down the result. Then do what 
 
 ### A module built against the kit loads in your cockpit
 
-The VanillaBP kit `@vanillabp/bc-module-kit` is the minimum every cockpit keeps, see
-[references/types.md](references/types.md#the-vanillabp-kit-is-the-minimum). Its repository
-`vanillabp/business-cockpit-module-kit` has three conformance modules, one in React, one in Vue and
-one in Angular, and a browser test for them. The kit made these modules for this test, so they
-check exactly the criteria of its contract. The slice `conformance` of the plan builds them and
-runs this test in a story of its own, see
-[The fixed list of slices](references/working-in-stories.md#the-fixed-list-of-slices). Run that
-test as an end-to-end test of the UI repository, against the TypeScript simulator, see
-[references/project.md](references/project.md#the-simulators) (`EXT-040`). It passes for a cockpit
-with areas and for one without, because the conformance modules offer both.
-
-1. Take the kit's repository at the version your module kit covers. Each release has a tag which
-   is the version itself, without a `v`, for example `1.0.0`:
-
-   ```bash
-   git clone --branch <version> https://github.com/vanillabp/business-cockpit-module-kit.git
-   ```
-
-   A snapshot such as `1.0.1-snapshot.3` has no tag. npm names the commit it was built from:
-
-   ```bash
-   npm view @vanillabp/bc-module-kit@<version> gitHead
-   git clone https://github.com/vanillabp/business-cockpit-module-kit.git
-   git -C business-cockpit-module-kit checkout <gitHead>
-   ```
-
-   Run `npm ci`,
-   `npm run build:examples` and `npm run build:conformance`. This writes the folder
-   `dist/conformance`, which works on its own: the built modules below `wm/react-module/`,
-   `wm/vue-module/` and `wm/angular-module/`, a small web server `serve.mjs`, the test
-   `cockpit.test.js` and a `package.json` with its one dependency, `playwright`.
-2. Start the TypeScript simulator with these modules. It serves them itself, below
-   `/wm/react-module/`, `/wm/vue-module/` and `/wm/angular-module/`, the way the cockpit forwards
-   to a module. The three test modules of the UI repository have the same ids, so for this test the
-   simulator serves the conformance modules in their place, see
-   [references/project.md](references/project.md#the-simulator-of-the-ui-repository). `serve.mjs`
-   is not needed then.
-3. Register the three modules at the simulator, the way a workflow module registers itself at the
-   cockpit: one `POST /bpms/api/v1_1/workflow-module/{id}` per module, with the id `react-module`,
-   `vue-module` or `angular-module` and the address of the module below the simulator as `uri`.
-   Give it `accessibleToGroups` the test user has.
-4. Create one user task per module with `POST /bpms/api/v1_1/usertask/created`: the module's id as
-   `workflowModuleId`, `bpmnProcessId` `TaxiRide`, `taskDefinition` `confirmRide`, the ES module
-   value of `Q-UI-URI-TYPE` (by default `ES_MODULES`) as `uiUriType` and `/bc-manifest.json` as
-   `uiUriPath`, plus the other fields `UserTaskCreatedEvent` requires: `id`, the id of this event,
-   `userTaskId`, the id of the user task, `timestamp`, and a `title`, a text per language such as
-   `{ "en": "Confirm ride" }`. The cockpit's BPMS API answers 400 to a report without one of them,
-   and so does the simulator (`PKG-070`). Make the
-   test user a candidate. When claiming is hard (`Q-CLAIM`), make the test user the assignee as
-   well: the test fills in the form before it claims, and the barrier over the page of an unclaimed
-   task would take every click. Write both steps into a setup
-   script of the end-to-end tests, so they run again for every test run. The simulator keeps the
-   data in memory only.
-5. Run the test with the address of your user interface and the path of the page of each user task:
-
-   ```bash
-   BC_COCKPIT_URL=http://localhost:5173 \
-   BC_USER_TASK_PAGES="react-module=/tasks/4711 vue-module=/tasks/4712 angular-module=/tasks/4713" \
-   BC_STORAGE_STATE=e2e/.auth/user.json \
-   node --test cockpit.test.js
-   ```
-
-   `BC_STORAGE_STATE` names a file with a logged-in session, as Playwright's `storageState` writes
-   it. The test always needs it, because the modules below `/wm/` load only with the login of the
-   cockpit (`EXT-061`).
-
-The same steps work against a running cockpit backend, with the credentials it asks for on the BPMS
-API and `serve.mjs` as the server of the modules. Do that once more in
+The steps of this test are in
+[references/conformance-test.md](references/conformance-test.md). Read them when the slice
+`conformance` of the plan comes up, and again for the last check of
 [How you know it is done](#how-you-know-it-is-done).
-
-The test opens each page and works with the form the way a user does. It finds the form in an open
-shadow root, fills in a comment, claims the task and opens a dialog. A failure means that your
-cockpit breaks the minimum. A blueprint built against the kit would then fail in your cockpit too.
-Fix the cockpit, not the test.
-
-One failure is not the cockpit's. `userTask.title` is a text per language (`Translatable`), in the
-GUI API, in the kit's types and in your types library. A part that draws it as if it were a string
-fails, in React with error #31. Do not hand the parts a plain string to make such a part work: the
-part is wrong. Take the kit's repository at the version of the npm tag `latest`: its example forms
-draw the title in the language of the user. Older pre-releases drew the object, and their React
-conformance module failed against a running cockpit backend.
 
 ### Upgrading a generated user interface
 
-A later version of this skill brings a new reference, for example `reference-1.1.0.md`. An agent
-who upgrades a generated user interface does this:
-
-1. Read the reference version at the top of the project's `CHECKLIST.md`.
-2. Diff `reference-<old>.md` against `reference-<new>.md`. The ids show what is new, what changed
-   and what was removed.
-3. Apply only that difference to the project and to its `CHECKLIST.md`. The `CUST-` items stay as
-   they are.
-4. Ask the interview questions that are new in this version: those whose id has no section in
-   `INTERVIEW.md` yet, see
-   [references/interview.md](references/interview.md#a-newer-version-of-the-skill).
-
-Do this as a plan of stories, not in one go, see
-[Update jobs](references/working-in-stories.md#update-jobs).
+An agent who upgrades a generated user interface to a newer reference of this skill follows
+[references/upgrading.md](references/upgrading.md). It works as a plan of stories, not in one go.
 
 ## Handing the cockpit over
 
@@ -436,6 +347,11 @@ Read them in this order. Each one builds on the one before.
     Which public source answers which kind of question: the API files, the README of the VanillaBP
     kit, the blueprints and the wiki. Read it before you write a question down.
 
+Four more pages are needed only at one step. [references/hosting.md](references/hosting.md) for
+`Q-HOSTING` and the login, [references/conformance-test.md](references/conformance-test.md) for the
+slice `conformance` and the last check, [references/blueprints-check.md](references/blueprints-check.md)
+for the last check, and [references/upgrading.md](references/upgrading.md) for an upgrade.
+
 The wiki of the repository describes the same things for a reader who does not build a user
 interface:
 [Architecture](https://github.com/vanillabp/business-cockpit/wiki/Architecture),
@@ -494,55 +410,10 @@ puts its files there. The details are in [references/project.md](references/proj
 
 ### Where the user interface runs
 
-There are three ways. Ask which one in the interview (`Q-HOSTING`); the default is `embedded`.
-
-1. **`embedded`: inside the backend.** The backend takes the UI jar as a dependency and serves its
-   files, as described above. One application, one deployment, and the backend's security covers
-   everything. This is the default.
-2. **`behind`: in an nginx of its own, behind the backend.** The user interface has its own release
-   cycle and runs in the nginx image of the UI repository. The browser talks to the backend only. The
-   backend has one more route in its Spring Cloud Gateway (the cockpit already uses
-   `spring-cloud-starter-gateway-server-webmvc` for `/wm/`): `/**` to the nginx, asked only after
-   the controllers and the other routes. So every path the cockpit knows is answered by the cockpit, and only what
-   it does not know reaches the nginx. The backend's security covers the user interface as well, just
-   as in `embedded`. This way has been built so far only with the session or the token in a cookie.
-3. **`in-front`: in an nginx in front of the backend.** The nginx serves the user interface and
-   forwards the GUI API, the workflow modules and the login to the backend, so the browser still sees
-   one origin, see [references/project.md](references/project.md#in-front-of-the-backend-in-front). This way is only
-   worth it when the user interface has to load before the login. Today almost every login goes
-   through OIDC or OAuth2, a redirect to another site. Loading the user interface before that
-   redirect only delays what the user sees. It is needed when the user interface sends the token in
-   the `Authorization` header instead of a cookie. Then the user interface itself handles the token,
-   so it has to load first.
-
-Propose `embedded`. Propose `behind` when the user interface needs its own deployment. Propose
-`in-front` only for a token in the `Authorization` header.
-
-The library brings no login. How a user logs in is decided by the backend application, in its
-security chains (`Q-LOGIN-KIND`). A backend the skill creates logs the user in at an OIDC provider,
-by default the Keycloak of its `docker-compose.yaml`, or with a login form, see
-[references/backend.md](references/backend.md#the-login). The runnable `container` jar is an example
-that runs out of the box. It logs the user in by OIDC at the simulator of the `business-cockpit`
-repository, with a local user directory, and by basic authentication in its profile `basic-auth`.
-See
-[Security](https://github.com/vanillabp/business-cockpit/wiki/Security) and
-[references/rough-edges.md](references/rough-edges.md#what-needs-a-newer-cockpit).
-
-What your user interface needs from the backend application:
-
-- Whether the login or the user interface comes first depends on `Q-HOSTING`. With `embedded` and
-  `behind` the login comes first. A browser without a login gets the login of the backend before any
-  file of the user interface, for example the redirect to an OIDC provider. Loading the user
-  interface first would only delay that redirect. With `in-front` the single-page application loads
-  first, because it may have to handle the token itself. Then its static files, its shell
-  `index.html` and the two endpoints `GET /gui/api/v1/app/info` and
-  `GET /gui/api/v1/app/current-user` stay open.
-- In every variant the user interface logs in again when needed. When `current-user` answers without
-  a user, or any other call answers 401, it sends the browser to the login of the backend. That
-  happens when a session ends while the page is open.
-- `application.spa-default-file` names the shell, by default `classpath:/static/index.html`. Every
-  path that no controller and no file answers gets this file instead of an error. That is what
-  makes a link into the middle of your application work.
+There are three ways: `embedded` (the default), `behind` and `in-front`. Ask which one in the
+interview (`Q-HOSTING`). What each way means, which one to propose, how the login fits in and
+what your user interface needs from the backend application is in
+[references/hosting.md](references/hosting.md).
 
 ## The order of building
 
@@ -592,60 +463,9 @@ see [references/project.md](references/project.md#the-simulators). This last che
 different. It is done once the backend is built, and it needs a running cockpit backend.
 
 Run the generated user interface against a running cockpit with workflow modules. As workflow
-modules, use the Business Cockpit blueprints in the `vanillabp-blueprints` organisation. They do not
-wait for a generated cockpit.
-
-The blueprints are public, in `https://github.com/vanillabp-blueprints/blueprints`. If your
-environment does not let you clone it, ask the user to allow it; do not leave the blueprints out.
-Each blueprint below `blueprints-cockpit/` whose name ends in `-application`, for example
-`cockpit-user-task-application`, `cockpit-workflow-details-application` and
-`cockpit-header-extension-application`, is a runnable Spring Boot application in its folder
-`springboot`. It takes the workflow module and the jar of its user interface, serves both and
-reports to a cockpit. Its README says, under "Running it", which jars to install first and how to
-start it with a cockpit. Instead of the cockpit of its `docker-compose.yaml`, point it at your
-backend: the address of your cockpit and the user of `Q-BPMS-API-USER` go below
-`vanillabp.cockpit.rest` in its `application.yaml`, and the address of your cockpit into
-`<module>.cockpit.base-url`.
-
-The blueprints are built against the releases of VanillaBP, `2.0.1`, and of the Business Cockpit,
-`1.0.0`, the version which
-[What needs a newer cockpit](references/rough-edges.md#what-needs-a-newer-cockpit) names. Both come
-from Maven Central, so a blueprint needs no extra repository and no token. Missing jars are no
-reason to leave `EXT-058` out.
-
-Where a blueprint draws the title of a user task, it takes the text
-of the user's language, so the blueprints load in your cockpit with any kit version. They are built against the VanillaBP kit `@vanillabp/bc-module-kit`, a
-small npm package in plain JavaScript from its own repository
-(`vanillabp/business-cockpit-module-kit`). It holds the minimum of the contract: the four data
-entries and their export names, the area `all`, the manifest, the event protocol,
-`defineBcElement` and `bc-check-entries`. The blueprints test their modules with the second package
-of that repository, `@vanillabp/bc-module-host`, a minimal host which loads a module part the way
-[references/module-loading.md](references/module-loading.md) describes. Both packages are on
-npmjs.com as pre-release versions, until version 1.0 is published.
-
-Always name these two packages with their exact version, in every `package.json` you write, never with a
-range and never without a version. Take the version the blueprints name in their `package.json` (for example
-`blueprints-cockpit/cockpit-user-task-frontend/react/package.json` in `vanillabp-blueprints/blueprints`), or
-ask npm for the newest one:
-
-```bash
-npm view @vanillabp/bc-module-kit dist-tags
-```
-
-Take the version of the tag `latest`.
-
-The module kit you generate does not take the VanillaBP kit in. Together with the types library
-below it, it is the one contract of this cockpit. It covers the VanillaBP kit as its minimum, with
-the same names, and adds what only this user interface knows, such as its `ui-uri-type` values,
-`Header` or the areas of a page (`PKG-043`). So a blueprint which passes against the VanillaBP kit
-loads in every generated cockpit. A blueprint that offers a `Header` or
-areas your cockpit does not have still loads, only without that part. One of the blueprints shows
-user tasks, one shows a workflow details page, and one shows an extension of the header.
-
-The blueprints hold what fits most organisations. The extension points and areas your interview
-chose fit this one cockpit and may not be in any blueprint. The end-to-end tests of the UI
-repository test them with its three test modules, see
-[references/project.md](references/project.md#the-three-test-modules) (`PKG-056`).
+modules, use the Business Cockpit blueprints. How to get them, start them against your backend,
+and pin the versions of the VanillaBP kit is in
+[references/blueprints-check.md](references/blueprints-check.md). Never leave the blueprints out.
 
 Then:
 

@@ -65,7 +65,7 @@ The VanillaBP repository has a second package, `@vanillabp/bc-module-host`. It i
 the tests of a module. The generated user interface has its own copy of it as well,
 `<scope>/bc-module-host`, see [project.md](project.md#the-module-host). Phase 3 of the skill checks
 your cockpit with the example modules of the VanillaBP kit, see
-[`../SKILL.md`](../SKILL.md#a-module-built-against-the-kit-loads-in-your-cockpit).
+[conformance-test.md](conformance-test.md).
 
 The two VanillaBP packages are on npmjs.com, as pre-release versions until version 1.0 is
 published. The packages of the generated user interface go to the registry of `Q-NPM-SCOPE`. When

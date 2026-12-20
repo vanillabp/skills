@@ -213,7 +213,7 @@ reference brings its own list, with a line for each new id.
 
 The slice `conformance` has one id, but it is a large story: it builds the conformance modules of
 the VanillaBP kit into `dist/conformance` and runs their test, see
-[A module built against the kit loads in your cockpit](../SKILL.md#a-module-built-against-the-kit-loads-in-your-cockpit).
+[A module built against the kit loads in your cockpit](conformance-test.md).
 Give it a time budget of its own, and never fold it into another story. It comes before the
 delivery, because `EXT-058` runs the same test once more against a running cockpit.
 
@@ -532,7 +532,7 @@ whole end-to-end suite.
 ### A newer reference
 
 Do the steps of
-[Upgrading a generated user interface](../SKILL.md#upgrading-a-generated-user-interface). Then plan:
+[Upgrading a generated user interface](upgrading.md). Then plan:
 
 1. One story for the new interview questions, if there are any. Its check is a `grep` for the new
    question ids in `INTERVIEW.md`.

@@ -156,7 +156,7 @@ bundle needs no other value. Only a test or a dev shell sets it.
 ## Protection and login
 
 Which paths stay open depends on where the user interface runs (`Q-HOSTING`, see
-[`../SKILL.md`](../SKILL.md#where-the-user-interface-runs)).
+[hosting.md](hosting.md)).
 
 With `embedded` and `behind` the login comes first. `index.html` and every deep link ask for a
 login, so a browser without a login goes straight to the login of the backend, and the user

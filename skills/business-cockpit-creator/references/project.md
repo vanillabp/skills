@@ -535,7 +535,7 @@ nothing into the local Maven repository.
 
 Some organisations do not put the user interface into the backend but deploy it on its own
 (`Q-HOSTING` is `behind` or `in-front`, see
-[SKILL.md](../SKILL.md#where-the-user-interface-runs)). For them, `docker/Dockerfile` builds an
+[hosting.md](hosting.md)). For them, `docker/Dockerfile` builds an
 image based on the official `nginx` image. It copies `packages/ui/dist` into
 `/usr/share/nginx/html` and the configuration into `/etc/nginx/templates/`.
 
@@ -945,7 +945,7 @@ shell simulator:
   `/wm/angular-module/`, the way the cockpit forwards to a module. Like the cockpit, it serves
   them only to a request with the login cookie (`EXT-061`).
 - The built modules of the conformance test of the VanillaBP kit, see
-  [A module built against the kit loads in your cockpit](../SKILL.md#a-module-built-against-the-kit-loads-in-your-cockpit).
+  [A module built against the kit loads in your cockpit](conformance-test.md).
   The kit made them for that test, so they check exactly the contract of the kit. They have the
   same module ids as the three test modules, so the conformance test starts the simulator with
   them in place of the test modules.

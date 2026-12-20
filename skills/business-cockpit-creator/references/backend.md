@@ -586,7 +586,7 @@ If the user asks for the header, tell them that the cockpit cannot read it today
 a filter of your own for it. Without the header, `Q-HOSTING` `in-front` loses its main reason, a
 user interface that loads before the login. It stays an option: an nginx in front of the user
 interface and the backend still gives the browser one origin for both, see
-[SKILL.md](../SKILL.md#where-the-user-interface-runs).
+[hosting.md](hosting.md).
 
 The same configuration class writes the bean `userDetailsProvider`, a `JwtUserDetailsProvider`.
 The library needs it and brings none. Without it the application does not start. It needs no
