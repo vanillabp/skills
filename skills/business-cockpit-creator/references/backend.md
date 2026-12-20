@@ -1094,7 +1094,15 @@ management:
       group:
         readiness:
           include: readinessState,mongo
+  # only when Q-MAIL is yes
+  health:
+    mail:
+      enabled: false
 ```
+
+With `Q-MAIL`, `spring-boot-starter-mail` brings a health indicator for the mail server, and
+`/actuator/health` goes `DOWN` while the mail server is away. A mail server that is down only delays
+the notifications, so `management.health.mail.enabled` is `false`.
 
 The GUI chain refuses `/actuator/**` to every user, see [The login](#the-login). So the actuator
 gets a chain of its own, a bean named `actuatorHttpSecurity` with `@Order(98)`, an order below the
@@ -1105,10 +1113,57 @@ gets a chain of its own, a bean named `actuatorHttpSecurity` with `@Order(98)`, 
   login. They show no details: `management.endpoint.health.show-details` stays at its default,
   `never`,
 - every other endpoint needs HTTP basic with one user of operations, built like the user of the
-  BPMS API chain, see [The BPMS API](#the-bpms-api). Its name and password come from the
-  environment variables `ACTUATOR_USERNAME` and `ACTUATOR_PASSWORD`, with values for local use in
-  `application-local.yaml`,
+  BPMS API chain, see [The BPMS API](#the-bpms-api). Its name and password come from
+  `actuator.username` and `actuator.password`, the realm from `actuator.realm-name`.
+  `application.yaml` reads the name and the password from the environment variables
+  `ACTUATOR_USERNAME` and `ACTUATOR_PASSWORD`. `application-local.yaml` has values for local use,
+- every other path below `/actuator/` is refused, also to the user of operations. Such a path is
+  no endpoint, for example one that is not exposed. Without this rule it reaches the route to the
+  user interface after the login, which answers it with `index.html` or an error,
 - a `NullSecurityContextRepository`, CSRF off, and no redirect to a login page.
+
+```yaml
+actuator:
+  realm-name: Actuator
+  username: ${ACTUATOR_USERNAME}
+  password: ${ACTUATOR_PASSWORD}
+```
+
+```java
+@Bean
+@Order(98)
+public SecurityFilterChain actuatorHttpSecurity(
+        final HttpSecurity http,
+        @Value("${actuator.realm-name}") final String realmName,
+        @Value("${actuator.username}") final String username,
+        @Value("${actuator.password}") final String password) throws Exception {
+
+    final var operations = User.withUsername(username)
+        .password("{noop}" + password)
+        .roles(OPERATIONS_ROLE)
+        .build();
+
+    return http
+        .securityMatcher("/actuator/**")
+        .userDetailsService(new InMemoryUserDetailsManager(operations))
+        .authorizeHttpRequests(requests -> requests
+            .requestMatchers(pathPattern("/actuator/health"), pathPattern("/actuator/health/**"))
+            .permitAll()
+            // EndpointRequest of org.springframework.boot.security.autoconfigure.actuate.web.servlet
+            .requestMatchers(EndpointRequest.toAnyEndpoint())
+            .hasRole(OPERATIONS_ROLE)
+            // a path below /actuator/ which is no exposed endpoint would reach the route to the UI
+            .anyRequest()
+            .denyAll())
+        .httpBasic(basic -> basic.realmName(realmName))
+        .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
+        .csrf(AbstractHttpConfigurer::disable)
+        .build();
+}
+```
+
+The order 98 matters only against the GUI chain. Any order below 99 works, and the BPMS API chain
+keeps its 1, because the paths of the two do not overlap.
 
 A management port of its own (`management.server.port`) keeps the actuator away from the ingress.
 It does not replace the chain: the chain applies on that port as well.
@@ -1124,6 +1179,9 @@ by itself.
   bring MongoDB back.
 - Readiness includes MongoDB (`mongo`). Without MongoDB the cockpit can answer no list, so the load
   balancer should send no user there until it is back.
+
+`/actuator/health` itself is the sum of every health indicator of the application, not only of
+these two groups. The platform asks the two probes, not `/actuator/health`.
 
 ### Metrics
 
@@ -1353,8 +1411,14 @@ They prove:
   `CapturedOutput` parameter (see [Quiet test output](#quiet-test-output)), then has no
   `AuthenticationCredentialsNotFoundException`, and no error or warning about the closed connection
   (`BE-033`, `BE-034`),
-- the actuator: `/actuator/health/liveness` and `/actuator/health/readiness` answer without a
-  login, and every other endpoint answers 401 without the user of operations (`BE-037`),
+- the actuator (`BE-037`): `/actuator/health/liveness` and `/actuator/health/readiness` answer
+  without a login. `/actuator/health` answers `UP` without details, also while the mail server is
+  away. Every other endpoint answers 401 without the user of operations, and a user logged in to
+  the cockpit gets 401 there as well. A path below `/actuator/` that is not exposed answers 403 to
+  the user of operations. While MongoDB does not answer, liveness stays `UP` and readiness answers
+  503, and readiness is `UP` again once MongoDB is back.
+  [operations-test.md](operations-test.md) has this test as a reference, together with the test of
+  `BE-038`,
 - every list of `Q-LIST-CONTROLLERS`: it answers, and it shows each test user only the user tasks
   and cases that user may see (`BE-004`). The simulator reports the data through the BPMS API
   first, then the test reads the lists as different users,
