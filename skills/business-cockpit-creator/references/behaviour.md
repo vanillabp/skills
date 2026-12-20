@@ -672,6 +672,16 @@ The fixed columns behave and look different from the columns filled with a modul
   time without seconds on mouse-over. If the date is today, the time instead of the date, with the
   date on mouse-over.
 
+A fixed column has no flags `sortable` and `filterable`, so the cockpit decides what it offers.
+Every fixed column sorts and filters by its path, see [Search, filter, sort](#search-filter-sort),
+with these exceptions:
+
+- `id` and `candidateUsers` neither sort nor filter. They are as wide as an icon and leave no room
+  for a sort mark or a filter button.
+- The date columns, `createdAt`, `dueDate`, `followUpDate` and `endedAt`, sort but offer no
+  filter. A filter is a text search, and the server stores a date as a date, so a text never
+  matches it.
+
 ### Bulk actions
 
 The selected tasks can be claimed, given back, proposed to another person (they become
