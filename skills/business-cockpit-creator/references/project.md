@@ -946,9 +946,11 @@ shell simulator:
   them only to a request with the login cookie (`EXT-061`).
 - The built modules of the conformance test of the VanillaBP kit, see
   [A module built against the kit loads in your cockpit](conformance-test.md).
-  The kit made them for that test, so they check exactly the contract of the kit. They have the
-  same module ids as the three test modules, so the conformance test starts the simulator with
-  them in place of the test modules.
+  The kit made them for that test, so they check exactly the contract of the kit. Three of them
+  have the same module ids as the three test modules, so the conformance test starts the simulator
+  with them in place of the test modules. The fourth, `second-angular-module`, is the Angular
+  example built a second time. It has no test module, so the simulator serves it next to the
+  others, below `/wm/second-angular-module/`.
 - With pictures of persons (`Q-AVATARS`), the endpoint of the pictures below `/person-pictures/`,
   named in `person-picture-uri` of `GET /app/info`: a picture for one test user, 404 for another,
   and a slow answer or an error for a third, so the tests see the initials as placeholder in every

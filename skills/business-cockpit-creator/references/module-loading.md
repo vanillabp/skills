@@ -647,6 +647,14 @@ part down. An Angular cockpit runs zoneless as well. Zoneless change detection i
 Angular 20.2. A form that relies on `zone.js` to notice changes uses signals instead, or calls
 `markForCheck()`.
 
+An Angular cockpit which keeps `zone.js` still loads zoneless modules. This was measured with
+Angular 22.2 and `zone.js` 0.16, with two Angular modules side by side in one page. `zone.js` runs
+the callbacks of a web component in the zone which was current when the module defined it. A
+module defines its web components when the browser evaluates its entry, and that is outside the
+zone of the cockpit. So the modules work, and the cockpit still draws again when a module calls an
+action such as `showNotification`. Typing into a module does not make the cockpit check its view.
+A module still never loads `zone.js` itself.
+
 CSS frameworks are the hard part. A global stylesheet of the cockpit changes the look of a form, and
 the stylesheet of a form changes the look of the cockpit. That is why every web component of a
 module renders into a shadow DOM.
