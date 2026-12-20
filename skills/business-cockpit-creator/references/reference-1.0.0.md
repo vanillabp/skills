@@ -150,7 +150,7 @@ These items apply when the skill creates the backend (`Q-BACKEND`). Without it t
 |     Id     |                                                                                                                    Item                                                                                                                    |                Applies                |
 |------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------|
 | `AUTH-001` | Without a login, the shell and its static files load, and the frame shows the title from `GET /app/info`.                                                                                                                                  | `Q-HOSTING` is `in-front`             |
-| `AUTH-002` | When `GET /app/current-user` answers without a body, the browser is sent to the login of the backend.                                                                                                                                      | always                                |
+| `AUTH-002` | When `GET /app/current-user` answers 401 or 200 without a body, the browser is sent to the login of the backend.                                                                                                                           | always                                |
 | `AUTH-003` | After the login, the user interface shows the user from `GET /app/current-user`.                                                                                                                                                           | always                                |
 | `AUTH-004` | A 401 on any later request sends the browser to the login, and no error page is shown.                                                                                                                                                     | always                                |
 | `AUTH-005` | The user interface has no login form, no user management and no rights check of its own.                                                                                                                                                   | always                                |
@@ -555,3 +555,10 @@ them, mark both items as "not chosen".
 | `DS-027` | Toasts and dialogs of the dev shell are components of `Q-DESIGN-LIBRARY`, as in the cockpit, and in a dev shell of another framework components of the library `Q-DEV-SHELL-DESIGN-LIBRARIES` names for it; `openDialog` shows the component handed over for its `element` in a modal dialog, `closeDialog` resolves before the dialog closes, and the promise of `openDialog` then resolves with the result of `closeDialog`.        | always                                 |
 | `DS-028` | The client of the dev shell is generated from the OpenAPI files of the official GUI API and of the dev shell simulator, as the client of the cockpit is, and no call to the simulator is written by hand.                                                                                                                                                                                                                             | always                                 |
 
+## What the server proves
+
+`TheReferenceChecklistOnTheServerTest` in `container/src/test/java/io/vanillabp/cockpit/itest/` of
+`vanillabp/business-cockpit` proves the part the server plays in `EXT-061`, `COL-021` and
+`SRCH-004`. The 21 suggestions behind `SRCH-003` and the 401 without a login behind `BE-008` and
+`BE-017` are proved by the `TheGuiApiSkillOn*Test` classes next to it. Every other item is about
+the user interface or the generated project, and the server has nothing to prove for it.
