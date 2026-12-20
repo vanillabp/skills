@@ -271,6 +271,11 @@ own: the tasks assigned to the user and the tasks that name the user as a candid
 the assignee would drop the second kind, and the list and its count would no longer agree with
 the server (`NAV-037`).
 
+The generated client knows only the first server of the file, `/gui/api/v1`. For another base path,
+create a second client with `createClient(createConfig({ baseUrl }))` from the `client` folder of
+the generated code, with the base path of the configuration plus `/current-user`, and the same
+interceptors as the first one. Then pass it to the API class: `new OfficialTasklistApi({ client })`.
+
 The endpoints, all relative to the base path:
 
 |                                   Call                                   |                                                     What for                                                     |

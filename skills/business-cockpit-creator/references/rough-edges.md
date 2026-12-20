@@ -28,6 +28,8 @@ before the first screen, not when something does not work.
 20. [A MUI Snackbar closes on a click elsewhere](#a-mui-snackbar-closes-on-a-click-elsewhere)
 21. [A toast outside a modal dialog cannot be clicked](#a-toast-outside-a-modal-dialog-cannot-be-clicked)
 22. [The scroll bar stops short of the end in Chromium](#the-scroll-bar-stops-short-of-the-end-in-chromium)
+23. [A setting nobody wrote shows as a console error](#a-setting-nobody-wrote-shows-as-a-console-error)
+24. [Tests in parallel share the one simulator](#tests-in-parallel-share-the-one-simulator)
 
 ## Assigning makes a candidate
 
@@ -353,3 +355,23 @@ So the test of `SRCH-025` opens the list fresh and then scrolls to its end, for 
 it in Firefox as well, see
 [behaviour.md](behaviour.md#the-longest-list-q-max-list-entries). If you find the cause, write it
 into `Notes` of the story file and tell the user.
+
+## A setting nobody wrote shows as a console error
+
+`GET /app/current-user/settings/{key}` answers 404 for a key the user never wrote. That is the
+normal answer for a new user, and the settings service keeps it as "no setting". Chromium still
+logs every answer of a `fetch` with a status of 400 or more as a console error, `Failed to load
+resource: the server responded with a status of 404`. The user interface cannot stop that. A test
+that expects no console errors leaves out exactly this line: a message of the console whose
+`location().url` is a settings path and whose text names the 404. Every other console error stays a
+fault.
+
+## Tests in parallel share the one simulator
+
+The end-to-end tests run against one simulator, which keeps its data in memory, and they share the
+test users. Playwright runs the test files in several workers at once by default. Then one test
+switches the language of `jane` while another test of `jane` expects the default language, or one
+test reports a task while another one compares a count. Such a test fails now and then, and never
+when it runs alone. Set `workers: 1` in `playwright.config.ts`, and let each test start from a known
+state, for example by removing the settings it changes when it logs in.
+
