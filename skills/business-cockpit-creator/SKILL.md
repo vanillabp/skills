@@ -198,7 +198,9 @@ Write `CHECKLIST.md` into the project:
    "not chosen" with the question id in their column "Applies", instead of deleting them, so a
    diff stays readable.
 3. Add one item for every wish of the customer that the reference does not cover. Give these items
-   their own id prefix, `CUST-`, and number them from `CUST-001`. A wish for a feature that the
+   their own id prefix, `CUST-`, and number them from `CUST-001`. This holds also for an interview
+   answer that no item of the reference proves, for example the dark mode of `Q-THEME`, a switch of
+   the look in the menu, or more old paths than `TF-014` names. A wish for a feature that the
    skill marks as not available yet, such as cells drawn by a workflow module, gets no item. Name it
    in the overview at the hand-over as a wish for later.
 

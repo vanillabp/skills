@@ -362,7 +362,8 @@ These are the steps for one story. Do them in this order, and do not skip one.
 
    A story that changes the backend repository as well makes two commits with the same message:
    one in the backend repository, and one in the UI repository with the user interface and
-   `plan/`.
+   `plan/`. When both are folders of one Git repository (see the head of `INTERVIEW.md`), it is
+   one commit with both folders.
 
 10. Take the next story: go back to step 6 of
     [The first step of every start](#the-first-step-of-every-start-resume).
@@ -728,8 +729,15 @@ npx playwright test
 ```
 
 Ids that only a build or the backend proves, such as most `PKG-` and `BE-` ids, are named in a
-comment of their check script instead of in an end-to-end test. Then add `plan/checks/` to the
-`grep -r` of this loop.
+comment of their check script instead of in an end-to-end test, in one line that starts with
+`# Proves:`. Then the loop also looks at these lines, and only at them:
+
+```sh
+  grep -rq "$id" e2e/ || grep -q "^# Proves:.*$id" plan/checks/*.sh || { echo "no test names $id"; exit 1; }
+```
+
+Do not add the whole folder `plan/checks/` to the `grep -r`. Every check script names the ids of
+its story in its test filter, so the loop would pass for an id that has no test at all.
 
 ### A question entry
 
