@@ -916,6 +916,15 @@ its default base path. The simulator answers:
   a test changes its data. The user interface reads the base path of the GUI API from its
   configuration, see [gui-api.md](gui-api.md#the-base-path-is-configuration), so it runs against
   this path as well as against any other.
+- The login and the logout of the backend, with the paths of `Q-LOGIN`. The login path shows a
+  page with one button per test user, which sets the login cookie and sends the browser back to
+  the address it asked for. `/logout` deletes the cookie and sends the browser to the start page,
+  as the provider does after its end of session. With `Q-HOSTING` `embedded` or `behind`, a page
+  without the login cookie gets a redirect to the login path before any file of the user
+  interface, and a request that does not ask for `text/html` gets 401, as in the backend. The
+  address is kept, so the login ends on the same page (`AUTH-009`, `AUTH-010`, `AUTH-007`). An
+  answer without a body, such as `current-user` without a login, carries `Content-Length: 0`, as
+  the cockpit's does.
 - The BPMS API under `/bpms/api/v1_1`, so a test can set up its data the way a workflow module
   does: register a module, report a case or a user task, then read the list. Every test, also a
   test of a dev shell, sets up its data through these calls over HTTP, never through a function of

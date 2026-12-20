@@ -325,7 +325,6 @@ authorizationRequests.setAuthorizationRequestCustomizer(
 http
     .csrf(AbstractHttpConfigurer::disable)
     .cors(AbstractHttpConfigurer::disable)
-    .anonymous(AbstractHttpConfigurer::disable)
     .authorizeHttpRequests(requests -> requests
         // a later dispatch of a request that was checked already, see "When a browser goes away"
         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
@@ -368,6 +367,12 @@ http
     .addFilterAfter(new JwtRenewalFilter(properties.getJwt(), jwtMapper, updatesRequestMatcher),
         PassiveJwtSecurityFilter.class);
 ```
+
+Keep the anonymous login of Spring Security on, although the chain of `container` turns it off.
+Without it a request without a login has no authentication at all. Then the library's `UserContext`
+throws, and `GET /gui/api/v1/app/current-user` answers 401 instead of 200 without a body, which the
+user interface and the OpenAPI file expect. `anyRequest().authenticated()` still refuses an
+anonymous request.
 
 The cockpit's token names the user but carries no groups. The groups come from the user directory
 on every request, see [The user directory](#the-user-directory). So do not write a
@@ -1277,7 +1282,9 @@ writes that file for local development:
   `business-cockpit-directory`, with service accounts on, only the role `view-users` of
   `realm-management`, the client scope `kc-admin-api` among its `defaultClientScopes`, and its
   secret named in `application-local.yaml`. Without that client scope a newer Keycloak refuses the
-  token of the client at its admin REST API,
+  token of the client at its admin REST API. Set `fullScopeAllowed` to `false` on both clients, and
+  give the directory client its role through `clientScopeMappings` of `realm-management`. Keycloak
+  26.8 warns at every token of a client with full scope that the switch is deprecated,
 - the test users, each with a password and the groups they are a member of: the same users as the
   simulator of the UI repository, see
   [project.md](project.md#the-simulator-of-the-ui-repository). These are one user per group of
@@ -1389,6 +1396,27 @@ way `container/src/test/java/io/vanillabp/derived/cockpit/ApplicationWithoutTheB
 does. It sets the few keys the start needs, then asks `GET /gui/api/v1/app/info` and checks the
 title. A second request, without a login, to a list answers 401. With OIDC the test needs no
 Keycloak: it also checks that a page without a login is sent on to the provider.
+
+The provider is configured with `issuer-uri`, see
+[Logging out at the provider](#logging-out-at-the-provider), and Spring reads the discovery
+document of the issuer while the application starts. Without a Keycloak the start fails there. An
+empty `issuer-uri` does not help, Spring still tries to read it. So such a test points the
+registration at a second provider with fixed endpoints, which nobody needs to answer:
+
+```text
+--spring.security.oauth2.client.registration.keycloak.provider=keycloak-without-discovery
+--spring.security.oauth2.client.registration.keycloak.client-secret=unused
+--spring.security.oauth2.client.provider.keycloak-without-discovery.authorization-uri=http://localhost:1/auth
+--spring.security.oauth2.client.provider.keycloak-without-discovery.token-uri=http://localhost:1/token
+--spring.security.oauth2.client.provider.keycloak-without-discovery.jwk-set-uri=http://localhost:1/certs
+--spring.security.oauth2.client.provider.keycloak-without-discovery.user-name-attribute=preferred_username
+```
+
+A provider without discovery gives the registration no grant type and no redirect address. So
+`application.yaml` names both in the registration, `authorization-grant-type: authorization_code`
+and `redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"`, or the start fails with
+"authorizationGrantType cannot be null". Every other test that starts the application without a
+Keycloak needs the same keys. Keep them in one helper class of the tests.
 
 This test proves that the generated application starts and that nothing of the library is missing.
 The end-to-end tests of the UI repository do not start this backend. They run against the
