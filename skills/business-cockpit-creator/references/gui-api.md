@@ -37,6 +37,7 @@ What is written here is the behaviour behind them, which neither file says.
 17. [Suspended tasks and cases](#suspended-tasks-and-cases)
 18. [User settings](#user-settings)
 19. [What the cockpit serves](#what-the-cockpit-serves)
+20. [How the server is held to this](#how-the-server-is-held-to-this)
 
 ## Generating the client
 
@@ -196,16 +197,17 @@ What follows for the start of the user interface:
 1. `GET /gui/api/v1/app/info` fetches the title, the version and the build time of the
    application. It needs no user, so the frame can stand before anybody is logged in.
 2. `GET /gui/api/v1/app/current-user` returns the user who is logged in, with their groups. If
-   nobody is logged in, the answer is 200 with no body. That is the contract of the OpenAPI file,
-   not an error: check for an empty body, not for a status. Then send the browser to the login of
-   the backend (`Q-LOGIN`). The generated client has this call in the class
+   nobody is logged in, the runnable cockpit answers 401. The OpenAPI file promises 200 with no
+   body instead, and the request that logs in gets exactly that (see below). So take both as "not
+   logged in": a 401 and a 200 with an empty body. Then send the browser to the login of the
+   backend (`Q-LOGIN`). The generated client has this call in the class
    `OfficialCurrentUserApi`, from the tag `officialCurrentUser`.
 3. Only then is the first list worth loading.
 
 The groups come from this answer and not from the JWT. A token may carry few groups or none, see
 [behaviour.md](behaviour.md#who-sees-what).
 
-`current-user` can answer without a body for a second reason: the request that logs in is
+`current-user` answers 200 without a body in one case: the request that logs in is
 authenticated, but only its answer carries the cookie. The cockpit reads the user from the cookie,
 so exactly this request has no user yet, and the client asks again with the cookie.
 
@@ -272,7 +274,7 @@ The endpoints, all relative to the base path:
 | `PUT /usertask`                                                          | the same query as an update, see below                                                                           |
 | `OPTIONS /usertask`                                                      | suggestions for a search field over user tasks                                                                   |
 | `GET /usertask/{id}`                                                     | one user task, with `markAsRead` also marked as read                                                             |
-| `PATCH /usertask/{id}/claim`, `PATCH /usertask/claim`                    | set the assignee, with `unclaim=true` give it back; 409 for an ended task, 400 for a task of another user        |
+| `PATCH /usertask/{id}/claim`, `PATCH /usertask/claim`                    | set the assignee, with `unclaim=true` give it back; 409 for an ended task, 400 to give back another user's task  |
 | `PATCH /usertask/{id}/assign`, `PATCH /usertask/assign`                  | add a person as candidate user, with `unassign=true` remove them; 409 for an ended task, 400 for an unknown user |
 | `PATCH /usertask/{id}/mark-as-read`, `PATCH /usertask/mark-as-read`      | mark as read, with `unread=true` take it back                                                                    |
 | `PATCH /usertask/{id}/follow-up-date`                                    | set or delete the follow-up date                                                                                 |
@@ -309,8 +311,8 @@ version, not from this text. The path of the user settings is fixed, see
 [User settings](#user-settings). For counts see [Counting](#counting).
 
 `GET /workflow-module` answers the modules the user may see, each with `id`, `version` and `uri`.
-`uri` is `/wm/<id>`, the path of the module behind the cockpit's proxy, or empty if the module
-registered no address. It carries no `uiUriType`. Your user interface calls it once, when it
+`uri` is `/wm/<id>`, the path of the module behind the cockpit's proxy. A module cannot register
+without an address, so `uri` is always set. It carries no `uiUriType`. Your user interface calls it once, when it
 starts, and keeps the answer in memory for all its parts. One central loader then fetches the
 parts of the modules from these addresses. No list and no page calls this endpoint itself,
 see [module-loading.md](module-loading.md#one-registry-and-one-loader).
@@ -370,9 +372,12 @@ the task in the meantime: read the task again, redraw the row and tell the user.
 The forms of a workflow module answer a task another user claimed with 409, not 400. That is the
 module's answer to sending a form, not the cockpit's answer to giving a task back.
 
-After giving a task back, the server reads the task again without checking the visibility, and
-returns it. That is on purpose. A task that is given back often disappears from the very list it
-was given back from, and the user interface still needs it to redraw the row.
+Giving a task back answers 200 with no body. Inside, the server reads the task again without
+checking the visibility, so a task that leaves the list by being given back still answers 200 and
+not 404. The user interface redraws the row from the update event or by reading the task again.
+
+A plain `claim` without `unclaim` of a task another user claimed is no error: it takes the task over
+and answers 200.
 
 ## Reading page by page
 
@@ -569,7 +574,8 @@ Without `mode` the server takes its own default:
 Still always send the primary filter yourself, so the list never depends on a default. The dev shell
 always sends `All`, see [dev-shell.md](dev-shell.md#what-it-shows).
 
-An unknown value is a server error and not silently ignored.
+An unknown value is refused with 400, and the answer names the modes there are. It is not silently
+ignored.
 
 The visibility is the server's business. Your user interface does not ask for it and cannot get
 around it. Which rule the runnable cockpit applies is in the wiki under
@@ -648,7 +654,7 @@ What comes through it:
 
 | Name of the event |                                      Data                                       |
 |-------------------|---------------------------------------------------------------------------------|
-| `ping`            | an object with `id` and `name`, nothing else                                    |
+| `ping`            | an empty object `{}`; the event has an `id:` line and the name `ping`           |
 | `UserTask`        | a JSON array; each entry carries an `event` object with `id`, `name` and `type` |
 | `Workflow`        | the same for cases                                                              |
 
@@ -754,7 +760,8 @@ The BPMS can suspend a process instance and activate it again later. A user task
 process instance carries `suspendedAt`, the moment of the suspension, and `suspendedBy`, who
 suspended it, where the BPMS names somebody. A case whose own process instance is suspended
 carries the same two fields. A suspended called process does not make its case suspended. When the
-process instance is activated again, both fields are gone. The change comes as an ordinary update
+process instance is activated again, `suspendedAt` is gone and `suspendedBy` names who activated
+it. So decide "suspended" by `suspendedAt` alone. The change comes as an ordinary update
 event on the update stream, so a list and an open page read the row again.
 
 A suspended task stays in every list, and a suspended case is in `InProgress`. Both lists can be
@@ -820,3 +827,28 @@ its own. `ES_MODULES` reads the module's manifest from it and loads its parts wi
 address alone never decides this, see
 [module-loading.md](module-loading.md#which-data-finds-the-part). `workflowModuleUri` is the path
 to the module itself, without a file. It serves the requests of a form to its own backend.
+
+## How the server is held to this
+
+The cockpit checks each server promise of this file with a test against a running cockpit, in
+`container/src/test/java/io/vanillabp/cockpit/itest/` of `vanillabp/business-cockpit`: the classes
+`TheGuiApiSkillOn*Test`. Each test name says the sentence it checks. "Staying logged in" is checked
+by `ALoginIsRenewedWhileItIsUsedTest`, the limit of 30 sort indexes by `SortPathsTest`, and the
+converted `endReason` of older data by `EndReasonChangesetTest`. A red test means this file or the
+server has to change.
+
+Not checked by a test:
+
+- The timings of the update stream: a ping every 27 seconds, changes collected and filtered every
+  250 milliseconds, at most one delivery per kind every 500 milliseconds with at most 100 entries.
+  No test waits that long on a stream.
+- What a stream remembers and when it ends: at most 2,000 ids, a `RELOAD` when it forgets some,
+  the end when the login expires or the server shuts down.
+- The key `_class` refused in a recipient configuration. It needs a configured notification medium.
+  The user settings and the notification configuration themselves are tested.
+- That a suspended called process does not make its case suspended. The workflow module decides
+  which case it reports as suspended, not the cockpit.
+- The warning in the log after 30 sort indexes. The limit itself is tested, the log line is not.
+- The variants of `Q-HOSTING`. They depend on the security chains of the application, not of the
+  library. The runnable cockpit is tested for `/assets/`, `/static/`, `/app/info` and the 401 below
+  `/wm/`.
