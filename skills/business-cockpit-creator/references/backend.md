@@ -661,6 +661,15 @@ the repository.
 When neither chain is there, the library names the missing one in the log on every start. The
 checklist asks that the log names none (`BE-006`).
 
+The plan builds this chain and the actuator chain before the login. Once the application has any
+chain, Spring Boot's default chain is gone, and a request which no chain takes is not checked at
+all: the GUI API would be open. So the story of this chain also writes a closed `guiHttpSecurity`
+with `@Order(99)`, which refuses every request with 401. The login replaces it, see
+[The login](#the-login). The application does not start either before it has the bean
+`userDetailsProvider`, one `UserDirectoryService` (for `keycloak` and `ldap` the configuration of
+the library's directory, see [The user directory](#the-user-directory)) and the two mappers of
+`users/` (`BE-011`). So the first story that starts the application writes these as well.
+
 ## The user directory
 
 Only the application knows where its users live. The library asks three beans for it:
@@ -1306,7 +1315,9 @@ verdaccio:
 ```
 
 Pin the image to a version, like every other image, and let the tool that updates the dependencies,
-for example Renovate, keep it current. `verdaccio-storage` is a named volume of the compose file, so
+for example Renovate, keep it current within the major version 6. Verdaccio 7 refuses the token
+`local-only` of the UI repository with 401, so `npm publish` fails there. Do not raise the major
+version without a login for publishing. `verdaccio-storage` is a named volume of the compose file, so
 the published packages stay when the container starts again. `docker compose down -v` empties it.
 
 `verdaccio/config.yaml` keeps the organisation's scope in the registry itself and passes every
@@ -1321,6 +1332,7 @@ packages:
   '<scope>/*':
     access: $all
     publish: $all
+    unpublish: nobody
   '**':
     access: $all
     proxy: npmjs
@@ -1334,7 +1346,9 @@ log:
   packages there must never mix with the organisation's.
 - Anybody may publish to the own scope, without a login. The registry runs on the developer's
   machine only, so this is safe there and nowhere else. The `README.md` says so.
-- There is no `unpublish`. A published snapshot stays, and the next one gets a higher counter.
+- Nobody may unpublish. Without the line `unpublish`, Verdaccio lets everybody who may publish
+  unpublish as well. The group `nobody` has no member, because the registry has no logins. So a
+  published snapshot stays, and the next one gets a higher counter.
 
 The service is left out when `Q-NPM-SCOPE` names a registry of its own. Then the
 UI repository publishes there, and the types build reads from there.
