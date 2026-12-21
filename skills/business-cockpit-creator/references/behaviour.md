@@ -1021,7 +1021,12 @@ share is cut with "..." on its own. One long value never pushes the others out.
 
 The header has the look of the state of the task, the same as its row: grey for an ended task,
 lighter text for a suspended one, see
-[How the state of a row looks](#how-the-state-of-a-row-looks).
+[How the state of a row looks](#how-the-state-of-a-row-looks). The colours of a row are made for
+the background of a list, and the header usually has a coloured bar. So for an ended task the bar
+takes the grey of an ended row and the normal colour of text. For a suspended task the bar keeps
+its colour, and its text takes the colour of text on the bar, only partly opaque, for example at
+60 %. The lighter text colour of a row would be hard to read on a coloured bar. When the page goes
+away, the header gets its normal look again.
 
 The header belongs to the cockpit, not to the workflow module.
 
@@ -1144,7 +1149,7 @@ function listByReference() {
 }
 
 function mayLoseInput(userTask, currentUser) {    // ask, and warn on closing, only then
-  return userTask.assignee === currentUser.id;
+  return !userTask.endedAt && userTask.assignee?.id === currentUser.id;   // active, and the user's
 }
 
 function tellTheList(userTaskId) {                // after the server accepted an action
