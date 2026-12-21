@@ -486,11 +486,16 @@ user task, on the page of a case, in the header, on a page of a module and in a 
 2. Load. First the cockpit asks the browser with `customElements.get(name)` whether every web
    component it is going to draw is defined already, from the build of the module the loader holds
    now. The loader remembers which build defined which name: it notes the names once
-   `whenDefined` resolved for them after it loaded a visual entry. If all of them are defined, the
+   `whenDefined` resolved for them after it loaded a visual entry. A visual entry often defines
+   more web components than one part draws, for example all buttons of the header. A name that is
+   defined but was never noted belongs to the build the loader holds now. Only a name noted for
+   another build is one of an earlier build. If all of them are defined, the
    cockpit skips this step and draws at once, without a loading state, without `import()` and
    without waiting. This is the usual case for the second task of the same kind. Otherwise the
    cockpit asks the loader for the visual entry the answer names. The loader imports it through
-   the manifest, the same way as a data entry. When the browser evaluates the entry, the
+   the manifest, the same way as a data entry. It takes the manifest the ask step read and does
+   not check it again. So the visual entry comes from the same build as the answer, and one ask
+   reads the manifest at most once. When the browser evaluates the entry, the
    entry calls `customElements.define` for its web components. The cockpit then waits for each
    web component it is going to draw with `customElements.whenDefined(name)`, together with a
    time limit, by default 10 seconds. An entry may define its web components a little later, for
