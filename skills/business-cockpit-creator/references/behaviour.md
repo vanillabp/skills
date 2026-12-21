@@ -1601,9 +1601,10 @@ A capped list shows that it is capped:
 
 - After the last entry comes one more row, the notice: "Only the first 100,000 entries in the
   current sort order are listed. Please narrow down the list with more criteria." It spans all
-  columns and has the style of the theme for notes. It cannot be selected, and a click or a double
-  click on it opens nothing. It is not an entry in the data of the list. The list only gets a flag
-  that it is capped, and draws the row itself.
+  columns and has the colours the component library gives an information message, for example
+  the `info` colours of MUI or the `info` severity of PrimeNG. It cannot be selected, and a click
+  or a double click on it opens nothing. It is not an entry in the data of the list. The list only
+  gets a flag that it is capped, and draws the row itself.
 - The same text shows on mouse-over of the count, and of every other count above the limit, for
   example in the toggle of the header.
 
@@ -1638,12 +1639,15 @@ list must scroll smoothly. A larger window of loaded rows scrolls more smoothly,
 rows are already there, but it costs more memory. Find the size of the window that passes both
 tests, and do not trade one for the other.
 
-The data for both tests is large and mixed. Report 30,000 user tasks or cases for the three
-test modules the TypeScript simulator of the end-to-end tests serves, see
-[project.md](project.md#the-three-test-modules). The simulator keeps them in memory. Each module
-brings other columns, so the rows differ the way they do in production. Run the tests on the
-primary filter for closed tasks as well (`ClosedTasksOnly`). Closed tasks are never removed, so
-that is where the most rows pile up.
+The data for both tests is large and mixed. Report 30,000 user tasks or cases of three or four
+simulated workflow modules to the TypeScript simulator of the end-to-end tests. The simulator keeps
+them in memory. Use the module ids of the three test modules, see
+[project.md](project.md#the-three-test-modules), so the rows get their columns once these modules
+exist. The tests are written before the test modules, so do not register the modules for these
+tests: a task is listed without a registered module, and a registered module makes the user
+interface load parts that are not there yet. Each module reports other business data, so the rows
+differ the way they do in production. Run the tests on the primary filter for closed tasks as well
+(`ClosedTasksOnly`). Closed tasks are never removed, so that is where the most rows pile up.
 
 An end-to-end test proves the memory. It is mandatory:
 

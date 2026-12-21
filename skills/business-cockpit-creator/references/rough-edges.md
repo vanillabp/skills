@@ -237,6 +237,16 @@ Reading the code does not find this kind of bug. The measurement in
 the retaining path of a detached DOM node leads to the library. See
 [behaviour.md](behaviour.md#memory-that-comes-back).
 
+## A style that changes while scrolling adds a CSS class each time
+
+A virtual list moves its drawn rows to the place of the first one, for example with `top` or a
+`transform`. A CSS-in-JS style such as `sx` of MUI or `styled` of Emotion turns each new value into a
+CSS class of its own, and the class stays for good. In one generated cockpit, scrolling once through
+30,000 rows took the DOM from 3,100 to 22,000 nodes, because the development build of Emotion writes
+each class as a text node. The production build writes CSS rules instead, which grow just the same.
+The heap barely moved, so only the DOM nodes of the measurement showed it. Give such a value to the
+`style` attribute, and keep the CSS-in-JS styles for values with few forms.
+
 ## What needs a newer cockpit
 
 This description counts on features of the `business-cockpit` repository that came with version
