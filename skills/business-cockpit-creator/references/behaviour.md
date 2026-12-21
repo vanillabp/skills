@@ -1730,7 +1730,9 @@ in another colour. A task that ended while the user watched takes the look of it
 its title struck through. A task that is suspended while the user watches gets lighter text, and one
 activated again gets its normal text back. These markers stay, so a user who comes back to the
 screen sees what happened. A button acknowledges the changes. Then the markers go away, and so do the
-ended rows a list of open rows still showed.
+ended rows a list of open rows still showed. The button stands in the status line, next to the
+legend, so the user finds it where the colours are explained. It is active only while a row of the
+list has a marker.
 
 A change the current user made is not marked as changed. The user expects it, so the row just shows
 the new data. Each event of the update stream says who made the change, in `initiator` and
