@@ -243,7 +243,12 @@ name the function returns but for which no component was handed over shows a not
 so the developer sees the mistake in the shell and not first in the cockpit.
 
 The module hands the components over as one map from web component name to component, for example
-`src/visual/components-by-name.ts`. This map is for the dev shell only. No visual entry imports
+`src/visual/components-by-name.ts`. A component sits in a file of its own that exports it and
+defines nothing. The visual entry imports it from there and calls `defineBcElement`. A file that
+defines the web component as it is imported would take the name before the dev shell does, and
+the dev shell's own `defineBcElement` throws for a name that is taken. The style of the
+components sits in a file of its own as well, so the visual entries and the dev shell import the
+same text. This map is for the dev shell only. No visual entry imports
 it: each visual entry imports and defines its own components, as before. If every visual entry
 imported the one map, the bundler would put all components into one shared chunk, and the cockpit
 would load every part of the module as soon as it needs one. A user without the group of a form
@@ -346,8 +351,10 @@ base address. There is no file with sample data.
 That is why a dev shell shows nothing without the simulator. It is also why it is worth anything: a
 form that runs here runs against the same shape of data as in the cockpit.
 
-The functions on `BcUserTask` and `BcWorkflow` call the API directly. There is no event protocol in
-the dev shell, because the components are not wrapped. What each function does:
+The host element comes from `defineBcElement`, as in the cockpit, so a part gets its functions from
+the module kit, and the kit sends each call as a request event on the host element. The dev shell
+answers these events itself, on the host element it created, and calls the API directly. There is
+no module host in the dev shell. What the dev shell does for each function:
 
 |                 Function                 |                                                                   What the shell does                                                                    |
 |------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|

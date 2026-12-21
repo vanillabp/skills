@@ -1013,6 +1013,13 @@ parts fit this one cockpit and are often not part of the blueprints, because the
 what fits most organisations. So the end-to-end tests of this repository test them, not the
 blueprints.
 
+Each dev shell runs only the test module of its own framework, see
+[The dev shell libraries](#the-dev-shell-libraries). So each test module on its own needs what the
+tests of its dev shell try: a page with at least two areas whose parts send each other a message,
+a dialog it opens, a toast it asks for, a header button, and a case page that asks for the user
+tasks of its case. A test module may bring such a part for a process of its own, so the parts the
+cockpit tests use stay as they are.
+
 ## The types library
 
 `<scope>/bc-types` holds the data, the types and the names of the contract. It has no
@@ -1118,6 +1125,15 @@ publishes it again.
 The tests of the Angular dev shell start a small Angular application with the dev shell in it. Build
 that application ahead of time with the Angular CLI (`ng build`) as well, like the Angular test
 module, not JIT and not with esbuild (`PKG-065`).
+
+The test application of each dev shell runs the test module of its framework from
+`e2e/modules`, imported from its source files, so the tests of a dev shell and the tests of the
+cockpit see the same parts. The Angular test module takes the newest Angular release, and the
+Angular dev shell the version of `Q-MODULE-FRAMEWORKS`. Two versions of Angular in one page do not
+work: a component compiled against the one cannot be created by the other. So the test
+application maps `@angular/*` to the Angular of the dev shell package with `paths` in its
+`tsconfig.json`, and turns off `prebundle` of `ng serve`, so the dev server does not bundle a
+second Angular for the dev shell package.
 
 Two choices of the dev shells are fixed, so they are no question:
 
