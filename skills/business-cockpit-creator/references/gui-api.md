@@ -825,7 +825,8 @@ First it builds the address, and that follows one rule:
 
 - A value that starts with `http://` or `https://` is a whole address. Use it as it is.
 - Every other value is a path of the workflow module. Put `/wm/<workflowModuleId>/` in front of it,
-  because the cockpit serves the module there.
+  because the cockpit serves the module there. A path that starts with a slash keeps only one, so
+  `/review/7` becomes `/wm/<workflowModuleId>/review/7`.
 
 Then `uiUriType` decides what happens with the address. `EXTERNAL` opens it in a window or tab of
 its own. `ES_MODULES` loads the module's parts with `import()`, always through the manifest at

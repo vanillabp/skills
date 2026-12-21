@@ -375,7 +375,7 @@ First the address. It is built from `uiUri` by one rule, see
 
 - A `uiUri` that starts with `http://` or `https://` is a whole address and stays as it is.
 - Every other `uiUri` is a path of the module. The address is `/wm/<workflowModuleId>/` plus this
-  path.
+  path, with one slash between them: `/review/7` becomes `/wm/<workflowModuleId>/review/7`.
 
 Then `uiUriType` decides what happens with the address. Only the type decides, never the form of
 the address. A convention like "a whole address opens in a new tab" breaks sooner or later, and a
