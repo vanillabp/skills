@@ -18,6 +18,15 @@ backend: the address of your cockpit and the user of `Q-BPMS-API-USER` go below
 `vanillabp.cockpit.rest` in its `application.yaml`, and the address of your cockpit into
 `<module>.cockpit.base-url`.
 
+The three applications all listen on port 8080 and all bring the workflow module `loan-approval`.
+A cockpit keeps one address per module id, so they cannot run side by side. Start one, check what
+it shows, stop it, then start the next. Give it a free port with `--server.port`, and tell the
+cockpit the new address with
+`--vanillabp.workflow-modules.loan-approval.cockpit.workflow-module-uri=http://localhost:<port>/loan-approval`.
+Each application keeps its loans in an in-memory database. The cockpit keeps the user tasks and
+cases of an earlier run, but the application no longer knows them. So a test looks for the rows
+of the loan it started in this run, by the id the start address answers.
+
 The blueprints are built against the releases of VanillaBP, `2.0.1`, and of the Business Cockpit,
 `1.0.0`, the version which
 [What needs a newer cockpit](rough-edges.md#what-needs-a-newer-cockpit) names. Both come

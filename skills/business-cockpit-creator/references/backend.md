@@ -1028,7 +1028,9 @@ business-cockpit:
   for a user who has none of their own.
 - `application.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
   With `behind` the application has the gateway route to the nginx instead, see
-  [project.md](project.md#behind-the-backend-behind).
+  [project.md](project.md#behind-the-backend-behind). The library then warns at every start that
+  `application.spa-default-file` is missing. Leave that warning: the nginx answers an unknown path
+  with `index.html`, and a value there would point to a file the application does not have.
 - `management.*` exposes the health and the endpoint of the user directory, see
   [Operations](#operations).
 - `spring.cloud.gateway.server.webmvc.trusted-proxies` is not set. Without it, a workflow module
