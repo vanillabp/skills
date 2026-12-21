@@ -1340,7 +1340,9 @@ change between the event and the answer could have changed the initiator.
 The page still reads the task again for its content, see [How it works](#how-it-works), whatever the
 initiator is.
 
-The same holds for the open page of a case, see [The page of a case](#the-page-of-a-case).
+The same holds for the open page of a case, see [The page of a case](#the-page-of-a-case). A case
+has no assignee and no candidate users. There the persons for the short name are the `initiator`
+of the case and the persons in its `accessibleToUsers`, of the case before and after the event.
 
 ## The case list
 
