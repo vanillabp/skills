@@ -161,6 +161,13 @@ The options of the `application` builder in `angular.json`:
 }
 ```
 
+Run `ng build` with the environment variable `NG_BUILD_OPTIMIZE_CHUNKS=false`. With more than three
+files loaded by `import()`, the CLI runs an extra pass that merges chunks, and it moves code that
+several files share, such as the helpers for object spread, into the entry point. The entry point
+imports every entry, forms included. So a data entry which shares a file with a form, for example
+the one with the names of the web components, then imports all of Angular, and `bc-check-entries`
+fails. Without that pass the shared code stays in a chunk of its own.
+
 `statsJson` writes `browser-stats.json`, the metafile of the esbuild inside the CLI. Its `outputs` name
 each file relative to the output folder, and `entryPoint` names the source file of an entry. The
 script after `ng build` takes the file of each entry from there and writes `bc-manifest.json`, the
