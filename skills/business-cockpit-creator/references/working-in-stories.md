@@ -512,7 +512,10 @@ before the work can go on, goes into `plan/QUESTIONS.md` at once. Tell the user 
 
 When the user answers later, write the answer into the entry. If it differs from the default, add a
 new story at the end of `plan/INDEX.md` that changes the default into the answer. Its title names
-the question, for example "Apply the answer to ASK-003".
+the question, for example "Apply the answer to ASK-003". An answered entry of
+`plan/QUESTIONS-DRAFT.md` moves to `plan/QUESTIONS.md`, under the heading of its topic as
+[At the end of the plan](#at-the-end-of-the-plan) describes, with its answer. So the draft holds
+only open questions, and `plan/QUESTIONS.md` keeps every answer.
 
 When the answer changes an interview answer, write it into `INTERVIEW.md` as well, as
 [interview.md](interview.md#going-on-later) says.

@@ -184,6 +184,16 @@ without them, and they reach the cockpit. Measured with Angular 22.2, with the d
 and with `ViewEncapsulation.ShadowDom`, also with several web components at once, after one was
 removed and after one was moved.
 
+Angular 20 does not do this. It writes the styles of every component into the `<head>`, wherever
+the host element is, so a component in a shadow root shows without its styles. Code on Angular 20
+that draws into shadow roots, for example a dev shell that stays on the Angular of
+`Q-MODULE-FRAMEWORKS` while the module takes a newer one, does the step itself. It starts an
+Angular application of its own for the parts, takes its `ɵSharedStylesHost` from
+`@angular/platform-browser`, calls `removeHost(document.head)` before the first component, and
+`addHost(shadowRoot)` before it creates a component in that shadow root. The application must be
+one of its own: the host writes every style it knows into every shadow root, so the styles of the
+dev shell and of its design library would reach the parts as well.
+
 One component created outside the page is enough to break this for the whole module. Angular
 remembers every place it has written styles to, and writes each style it uses into all of them. A
 component created through a `ViewContainerRef`, for example with `NgComponentOutlet`, gets a new

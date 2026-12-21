@@ -80,7 +80,11 @@ The cockpit draws a part through its module host. From the page down to the part
    root, see [rough-edges.md](rough-edges.md#angular-in-a-shadow-root).
 6. The component of the module.
 
-The dev shell builds steps 1 to 5 the same way and puts the developer's component in at step 6. It
+The dev shell builds steps 1 to 5 the same way and puts the developer's component in at step 6.
+Its own root element is part of the chain as well. The cockpit starts in a `<div>`, so the dev shell
+starts in a `<div>` too. An Angular dev shell gives its root component an attribute selector, for
+example `div[bc-dev-shell]`, because a custom element as its root would be another element in the
+chain. It
 takes the theme and the base styles from `<scope>/bc-theme`, and builds the same layout boxes. A dev shell in another framework than the cockpit's cannot import the cockpit's
 layout components, so it builds the boxes again with the same elements and the same CSS. For the host element it calls `defineBcElement` from the module kit, the same
 helper the module's visual entry uses, with the same name. Its `mount` writes the module's style
@@ -137,6 +141,13 @@ A design library sets custom properties of its own, for example Vuetify `--v-*` 
 PrimeVue. In the cockpit they reach a part as well, because custom properties pass into a shadow
 root, but a dev shell of another framework has none of them. So the test does not compare them,
 and a part must not use them: it takes its look from the theme's properties and its own style.
+
+Two differences are no fault, so the test makes them equal before it compares. The Angular CLI
+writes the stylesheet of the theme again, with other spaces and quote marks, and a custom property
+keeps its text as written: compare its value with the spaces and quote marks made equal. The
+cockpit runs the production build of a module and the dev shell compiles its source: compare a
+`<style>` in the shadow root without comments and spaces, and without the number Angular puts into
+the attributes `_ngcontent-ng-c…` and `_nghost-ng-c…`, which differs in each build.
 
 Read both with `getComputedStyle` in the page. Walk up the chain with `parentElement`, and with
 `getRootNode().host` where a shadow root ends. The test fails on the first difference and names the
@@ -270,7 +281,8 @@ Three surfaces are enough:
   data, and gets them again after every change of the user. So
   the developer sees for whom the cockpit loads the parts of their module which belong to no case,
   for example a button in the header. If the user sees no module, the start page says so instead of
-  showing an empty list.
+  showing an empty list. The module chosen decides whose user tasks and cases the drop-down and the
+  page of the columns show. The choice starts with the module id the dev shell was handed.
 - A page per part, with the id of the user task or the case in the address, for example
   `/tasks/<id>` and `/workflows/<id>`.
 - A header with a drop-down list of the user tasks or cases there are, searchable by name and with
