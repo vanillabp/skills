@@ -783,7 +783,11 @@ What a web component does:
   page of a case, `workflow`; for every web component, `language` and `currentUser`. The values are
   the plain data of the GUI API, see [types.md](types.md#what-a-part-gets).
 - It renders again when the host sets a property again. The host does that when the update stream
-  says the user task or the case changed.
+  says the user task or the case changed, and when the user chooses another language. Then the host
+  sets the new `language` on every web component it has drawn and not removed yet: the areas of a
+  page, the buttons of the header and an open dialog. A part drawn later starts with the new
+  language. So the host keeps its own properties changeable and knows the parts it has drawn. A
+  host that takes `language` once, when it is created, leaves every part in the first language.
 - It asks the cockpit for anything through the [event protocol](#the-event-protocol).
 - It frees its framework's resources in `disconnectedCallback`.
 

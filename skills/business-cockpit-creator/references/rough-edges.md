@@ -333,8 +333,16 @@ answer of the one request the test is about with `page.waitForResponse`.
 The `Snackbar` of MUI calls `onClose` with the reason `clickaway` when the user clicks anywhere
 outside it. A toast that has to stay until the user clicks it away (`EXT-023`, `TF-011`) then goes
 on the first click into the page. Ignore that reason in `onClose`, and close the toast only on its
-own close button. Other libraries have such an option as well; check it for every toast that has to
-stay.
+own close button. The same holds for the reason `escapeKeyDown`: the Escape key is meant for an
+open dialog, and it must not close a sticky toast at the same time. So close a toast in `onClose`
+only for the reason `timeout`. Other libraries have such options as well; check them for every
+toast that has to stay.
+
+A MUI `Snackbar` is drawn where React draws it, inside the root of the page. An open MUI `Dialog`
+sets `aria-hidden` on that root. The toast still shows above the dialog, but a screen reader skips
+it, and a test that looks for its close button by role does not find it. Draw each `Snackbar`
+through a `Portal` into the body. A toast that comes while the dialog is open is then a sibling of
+the dialog and stays reachable.
 
 ## A toast outside a modal dialog cannot be clicked
 
