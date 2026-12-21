@@ -1218,6 +1218,11 @@ The minimum set, matching the functions in [types.md](types.md#bcusertask-and-bc
 | `cockpit.openDialog`          | `element`, `entry`, `data`                                                | what the dialog closed with                    |
 | `cockpit.closeDialog`         | `result`                                                                  | nothing; answered before the dialog is removed |
 
+`workflow.getUserTasks` calls `POST /workflow/{workflowId}/usertasks`. Its
+`limitListAccordingToCurrentUsersPermissions` is the query parameter `llatcup`, see
+[gui-api.md](gui-api.md#the-primary-filter-which-rows-come-at-all). Its `activeOnly` is the `mode`
+of the body: `OpenTasksWithFollowUp` for `true`, so every open task comes, and `All` for `false`.
+
 The four claim and assign actions resolve once the server has accepted the change. The server
 answers them without the changed user task. The new state reaches the part when the host sets the
 `userTask` property again, after the update stream or after the host read the task again.

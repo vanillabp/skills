@@ -657,7 +657,8 @@ The fixed columns behave and look different from the columns filled with a modul
   [The task in a tab of its own](#the-task-in-a-tab-of-its-own-q-own-window)), a case inside the
   application, in the same tab. It is a real `<a>` element, so "open in new tab" from the right
   mouse button works.
-- `assignee`: the short form of the person. On mouse-over of the name, the details of the person:
+- `assignee`: the short form of the person, with the fallbacks of a `person` column: `displayShort`,
+  else `email`, else `id`. On mouse-over of the name, the details of the person:
   the long form, the user id and the email address, and with `Q-AVATARS` the badge of the person
   above them, see [Pictures of persons](#pictures-of-persons). On mouse-over of the cell, a checkbox appears
   inside the cell that claims the task. It appears whether or not the details show. If the current

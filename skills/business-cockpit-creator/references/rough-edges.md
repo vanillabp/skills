@@ -385,6 +385,15 @@ the simulator. Otherwise the header of every later test asks that module, and a 
 no console errors fails for a reason it does not test. A test that needs a module without a
 manifest on purpose leaves out the line whose `location().url` is the manifest of that module.
 
+The registry answers the same way. A list asks the list part of the module of every row. When the
+registry does not know that module, the loader asks `GET /gui/api/v1/workflow-module/{id}` for it,
+once per session, see [module-loading.md](module-loading.md#one-registry-and-one-loader). A module
+that is not registered, or that the user may not see, answers 404, and Chromium logs it. Many tests
+report rows of a module the simulator never registered. So a test that expects no console errors
+leaves out this line as well: a message whose `location().url` is a path below
+`/workflow-module/` and whose text names the 404. Keep both normal answers in one helper of the
+tests, so every spec file leaves out the same lines.
+
 ## Tests in parallel share the one simulator
 
 The end-to-end tests run against one simulator, which keeps its data in memory, and they share the
