@@ -1045,8 +1045,9 @@ business-cockpit:
   `business-cockpit.notification.smtp.enabled`, `.smtp.from` and
   `business-cockpit.notification.interval` switch on the e-mails.
   `container/src/main/resources/config/application-mailpit.yaml` is the template. The interval is
-  one minute by default. A test that waits for a mail sets it to `1s` in its own properties, so it
-  does not wait a minute.
+  one minute by default. A test that waits for a mail sets it to `PT1S` in its own properties, so it
+  does not wait a minute. Every key of the library that holds a time takes an ISO-8601 duration
+  only. A value like `1s` ends the start.
 - The mail of the library links the task and the task list with a path per language. Without a
   configuration it is `/aufgabe/<id>` and `/aufgaben` in German, and `/task/<id>` and `/tasks` in
   every other language. With `Q-ROUTES` the application names its own paths,
@@ -1483,8 +1484,12 @@ Two settings keep them fast and right:
   [The user directory](#the-user-directory). `application.yaml` exposes this endpoint with
   keycloak and LDAP, and the test sends the request with the user of operations, see
   [Operations](#operations).
-- A test that waits for a notification mail sets `business-cockpit.notification.interval` to `1s`,
-  see [The configuration](#the-configuration).
+- A test that waits for a notification mail sets `business-cockpit.notification.interval` to `PT1S`,
+  see [The configuration](#the-configuration). The cockpit sends mails only to users who used it
+  within the last 90 days (`business-cockpit.notification.recipients-active-within`). It notes that
+  use when `GET /gui/api/v1/app/current-user` answers a logged-in user, not at the login itself. So
+  the test calls this endpoint after the login, as the user interface does, before it reports the
+  user task.
 
 ## The README
 

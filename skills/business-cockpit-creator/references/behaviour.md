@@ -384,7 +384,8 @@ The rows of the table of one module:
   for it: kind "Role", given by "Organisation".
 - For every group of the user with an entry in the hierarchy, one row per target of the entry: the
   name of the target, and the group of the entry as "Given by". The kind is "Role" if the target
-  has an entry of its own in the hierarchy, so it stands for more. Otherwise the kind is "Right".
+  has an entry of its own in the hierarchy of any module of the answer, so it stands for more.
+  Otherwise the kind is "Right". Any module counts, because the cockpit merges the hierarchies.
 - A target the identity provider also gives the user directly is not shown again as a target. It
   has its row with "Organisation" instead, in the table named further below.
 - A target that comes from two groups has two rows, one for each group. This is wanted: the user
