@@ -384,9 +384,11 @@ names for it. The values are a convention between this user interface and its wo
 (`Q-UI-URI-TYPE`). The types library lists them, and the types jar carries them as Java constants,
 see [project.md](project.md#the-types-jar). The defaults:
 
-- `ES_MODULES`: the address is the manifest of the module. Usually the module reports the path
-  `/bc-manifest.json`, so the cockpit loads the parts named in
-  `/wm/<workflowModuleId>/bc-manifest.json`.
+- `ES_MODULES`: the row's parts come through the loader. Usually the module reports the path
+  `/bc-manifest.json`. The loader keeps one manifest per module, not per row, so it always reads
+  `/wm/<workflowModuleId>/bc-manifest.json`, whatever form `uiUri` has: `/bc-manifest.json`, `/`
+  or a whole address. The cockpit loads nothing from a whole address, because a part must come
+  from the origin of the cockpit, see [Self-contained ES modules](#self-contained-es-modules).
 - `EXTERNAL`: the address is a page of the module's own. The cockpit opens it in a window or tab of
   its own and loads nothing into its own page. The list stays where it is.
 
@@ -496,6 +498,10 @@ user task, on the page of a case, in the header, on a page of a module and in a 
 3. Draw. The cockpit creates the element with `document.createElement(name)` in its area, sets the
    properties and listens for its requests, see [What a part gets](types.md#what-a-part-gets). For a
    user task it hands over the plain data, and the wrapper of the module turns it into `BcUserTask`.
+   A constructor of the web component that throws does not reach the caller of `createElement`.
+   The browser reports the error to the page and returns a plain `HTMLUnknownElement` instead. So
+   a `try` around `createElement` never sees it. Check the class of what you got:
+   `element instanceof customElements.get(name)`. When that is false, creating the element failed.
 
 What the user sees in each step:
 

@@ -828,7 +828,8 @@ First it builds the address, and that follows one rule:
   because the cockpit serves the module there.
 
 Then `uiUriType` decides what happens with the address. `EXTERNAL` opens it in a window or tab of
-its own. `ES_MODULES` reads the module's manifest from it and loads its parts with `import()`. The
+its own. `ES_MODULES` loads the module's parts with `import()`, always through the manifest at
+`/wm/<workflowModuleId>/bc-manifest.json`, whatever form the address has. The
 address alone never decides this, see
 [module-loading.md](module-loading.md#which-data-finds-the-part). `workflowModuleUri` is the path
 to the module itself, without a file. It serves the requests of a form to its own backend.

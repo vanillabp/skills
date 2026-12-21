@@ -376,6 +376,15 @@ that expects no console errors leaves out exactly this line: a message of the co
 `location().url` is a settings path and whose text names the 404. Every other console error stays a
 fault.
 
+A module without parts answers the same way. The header asks every module the user may see, so the
+loader reads `/wm/<id>/bc-manifest.json` of each of them on every page. A module with a web path
+but without a manifest answers 404. That is a normal answer as well, see
+[module-loading.md](module-loading.md#one-registry-and-one-loader), and Chromium logs it the same
+way. So a test that registers a module takes it back at its end, for example with a delete path of
+the simulator. Otherwise the header of every later test asks that module, and a test that expects
+no console errors fails for a reason it does not test. A test that needs a module without a
+manifest on purpose leaves out the line whose `location().url` is the manifest of that module.
+
 ## Tests in parallel share the one simulator
 
 The end-to-end tests run against one simulator, which keeps its data in memory, and they share the
