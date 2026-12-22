@@ -249,7 +249,7 @@ After each step, run the same tests and tell the user the result:
 
 | After | Run | Why |
 |---|---|---|
-| Step 1 | all tests | the application runs on VanillaBP 1 and Spring Boot 4.1 |
+| Step 1 | all tests | the application runs on VanillaBP 1 and Spring Boot 4.2 (or 4.1, see step 1) |
 | Step 2 | compile main and test code only | the dependencies are version 2, the configuration is still version 1. The application does not start yet. A test which counts compiles without a change |
 | Step 3 | all tests, once the application starts | a start which ends at a transaction annotation belongs to step 4. Then measure after step 4 |
 | Step 4 | all tests | a combined class which lost its annotation breaks the API paths here |

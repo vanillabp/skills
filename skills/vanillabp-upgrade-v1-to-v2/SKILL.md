@@ -58,8 +58,8 @@ Before you start, tell the user the steps, and which of them apply to this proje
 
 0. Survey the project and its tests. Run the tests on version 1. Nothing changes yet, except
    for missing tests the user asked for.
-1. Lift the runtime to Java 21 and Spring Boot 4.1, or Quarkus 3.37. Below Spring Boot 4.1,
-   the application first moves to 4.1 while it is still on VanillaBP 1, and that is committed
+1. Lift the runtime to Java 21 and Spring Boot 4.2, or Quarkus 3.37. Below Spring Boot 4.2,
+   the application first moves to 4.2 while it is still on VanillaBP 1, and that is committed
    on its own.
 2. Swap the dependencies.
 3. Declare the workflow modules, then move the configuration.
@@ -150,13 +150,16 @@ the same.
 
 ### Step 1: lift the runtime
 
-Java 21, Spring Boot 4.1 or Quarkus 3.37. Aim at Spring Boot 4.1, also when a newer Spring Boot
-is out. Spring Boot 4.2 needs the dependencies of VanillaBP 2, so it comes after this upgrade.
+Java 21, Spring Boot 4.2 or Quarkus 3.37. VanillaBP 2 is built and tested against Spring Boot
+4.2, so the upgrade ends there. VanillaBP 2 runs on Spring Boot 4.1 as well.
 
-If the application is not on Spring Boot 4.1 yet, it first moves there while it is still on
-VanillaBP 1. Upgrade Spring Boot 4.1 together with the last releases of version 1, which support
-it: `io.vanillabp:spring-boot-support` 1.4.0, the Camunda 7 adapter 1.6.0, the Camunda 8 adapter
-1.10.1 and, if the application reports to the Business Cockpit, its adapter 0.4.3.
+If the application is not on Spring Boot 4.2 yet, it first moves there while it is still on
+VanillaBP 1. Upgrade Spring Boot together with the last releases of version 1:
+`io.vanillabp:spring-boot-support` 1.4.0, the Camunda 7 adapter 1.6.0, the Camunda 8 adapter
+1.10.1 and, if the application reports to the Business Cockpit, its adapter 0.4.3. They were built
+against Spring Boot 4.1. `spring-boot-support` 1.4.0 and the Camunda 8 adapter 1.10.1 start on 4.2
+the same way. If one of the version 1 artifacts does not start on Spring Boot 4.2, take Spring
+Boot 4.1 for this first step, and move to 4.2 together with VanillaBP 2.
 [references/dependencies.md](references/dependencies.md) has the coordinates. Get the application
 running again and commit, then move to VanillaBP 2. That keeps the changes of Spring Boot 4 and
 those of VanillaBP 2 apart.
