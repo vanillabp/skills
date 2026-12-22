@@ -488,6 +488,15 @@ class LogoutAtTheProvider implements LogoutSuccessHandler {
 }
 ```
 
+This handler and `ShowTheSignedOutPage` below call `clearCookie` without the request. That
+compiles against every cockpit from `1.0.0` on, and the cookie of the logout is secure only if
+`business-cockpit.jwt.cookie.secure` says so. A newer cockpit also has
+`clearCookie(JwtProperties, HttpServletRequest, HttpServletResponse)`, and its own login cookie is
+then secure for every request over HTTPS, even without the key. If the cockpit of
+`Q-COCKPIT-VERSION` has this overload, call it with the request in both handlers. Then the cookie
+of the logout is secure on the same terms as the cookie of the login. Look at the class
+`JwtSecurityContextRepository` in the jar to tell.
+
 Use the registration id of `Q-OIDC-PROVIDER` in place of `keycloak`. Spring reads
 `end_session_endpoint` from the discovery document of the provider, so configure the provider with
 `issuer-uri`. Without it the metadata is empty, and the logout ends the login in the cockpit only.
