@@ -965,7 +965,11 @@ its default base path. The simulator answers:
   groups, for example `jane`. All blueprints report to the one cockpit, so such a user gets the
   groups of every application together. The end-to-end tests, the dev shells and
   `keycloak/realm.json` of the backend use the same users, see
-  [backend.md](backend.md#the-docker-composeyaml) (`PKG-071`, `BE-036`).
+  [backend.md](backend.md#the-docker-composeyaml) (`PKG-071`, `BE-036`). The simulator answers a
+  person with the `display` and `displayShort` the user directory of the backend gives. With the
+  Keycloak directory of the cockpit, `displayShort` of Jane Doe is `Doe, J.`, not `Jane`. In the
+  same way, `GET /app/info` answers the titles of the backend's `application.yaml`. Otherwise a test
+  that names a person or the title passes against the simulator only.
 - The built parts of the three test modules, below `/wm/react-module/`, `/wm/vue-module/` and
   `/wm/angular-module/`, the way the cockpit forwards to a module. Like the cockpit, it serves
   them only to a request with the login cookie (`EXT-061`).

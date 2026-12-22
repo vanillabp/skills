@@ -62,6 +62,18 @@ loads in every generated cockpit. A blueprint that offers a `Header` or
 areas your cockpit does not have still loads, only without that part. One of the blueprints shows
 user tasks, one shows a workflow details page, and one shows an extension of the header.
 
+The specs of the UI repository that test the parts of the modules run against the running cockpit
+as well: module loading, the extension points and the columns of the modules. Give the fixtures of
+the end-to-end tests a switch, for example `BC_COCKPIT_URL`, that changes four things. The user logs
+in at the identity provider instead of the simulator. The reports carry the BPMS API user. The test
+modules register with the address of a small server of their built files, because the cockpit
+forwards `/wm/<id>/` to that address. A test removes a module by registering it again with a group
+nobody has, because the BPMS API cannot remove one. Two things differ from the simulator. A running
+cockpit keeps its rows, so a run starts by emptying the user tasks and cases in its MongoDB. And the
+update stream reports a new task a moment after the list loaded, so the list reads its rows again
+while the test looks at them. A test that waits for a request must wait until the browser asked
+for it, never only for a state of the page.
+
 The blueprints hold what fits most organisations. The extension points and areas your interview
 chose fit this one cockpit and may not be in any blueprint. The end-to-end tests of the UI
 repository test them with its three test modules, see
