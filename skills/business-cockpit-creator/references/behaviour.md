@@ -718,6 +718,9 @@ offers its actions, see [The header while a task is open](#the-header-while-a-ta
 The background of every list is white, so the rows read well. Where the design library gives the
 page no white background, the list is frosted glass: white and partly transparent, so the
 background shows through, and blurred where the browser can, in CSS with `backdrop-filter`.
+This holds for the light look. In a dark look (`Q-THEME`) a white list would glare and hide the
+light text, so there the list takes the dark background of the theme, for example the paper colour
+of the design library.
 
 ### When a list does not load
 
