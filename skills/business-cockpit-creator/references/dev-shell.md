@@ -449,8 +449,11 @@ These users are three things at once: the entries of the user choice in the shel
 directory of the simulator, and their groups become the rights in the token. The simulator does not
 resolve groups in the token on purpose. A group hierarchy is the business application's job. Only
 `GET /official-api/gui/api/v1/app/current-user` answers with the resolved groups, as the cockpit does.
-While no user is chosen, it answers 200 without a body, where the cockpit answers 401. The simulator
-decides with the same groups which workflow modules a user sees.
+The simulator decides with the same groups which workflow modules a user sees.
+
+While no user is chosen, that call answers 401, as in the cockpit. Only the simulator of the release
+1.0.0 answers 200 without a body. So the dev shell takes both answers for "no user". Any other error
+stays an error, and the dev shell reports it in the console (`DS-012`).
 
 Nobody logs in. The simulator writes the same JWT into the same cookie the cockpit uses, and switching
 the user is a `POST`. The secret for signing is in plain text in its configuration, because the point
@@ -494,8 +497,8 @@ paths as the Java simulator, and it does the same with the user:
   with the path `/` and `HttpOnly`. `---` deletes the cookie. The simulator signs the token with a
   fixed key of its own; the shape matters, not the security.
 - The official GUI API below `/official-api/gui/api/v1` reads the user from that cookie, as the
-  Java simulator does. `GET /app/current-user` answers that user with the groups, and
-  `GET /workflow-module` lists the modules by these groups (`DS-024`).
+  Java simulator does. `GET /app/current-user` answers that user with the groups, and 401 while no
+  user is chosen. `GET /workflow-module` lists the modules by these groups (`DS-024`).
 
 So a dev shell runs the same way against both simulators, and a test of the dev shell proves what
 a developer sees with the Java simulator.

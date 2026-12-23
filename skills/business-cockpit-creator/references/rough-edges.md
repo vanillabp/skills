@@ -409,6 +409,11 @@ leaves out this line as well: a message whose `location().url` is a path below
 `/workflow-module/` and whose text names the 404. Keep both normal answers in one helper of the
 tests, so every spec file leaves out the same lines.
 
+A dev shell has one more such line. While no user is chosen, the simulator answers its question for
+the current user with 401, see [dev-shell.md](dev-shell.md#the-dev-shell-simulator). So the tests of
+the dev shells leave out a message whose `location().url` is
+`/official-api/gui/api/v1/app/current-user` and whose text names the 401, and nothing else.
+
 ## Tests in parallel share the one simulator
 
 The end-to-end tests run against one simulator, which keeps its data in memory, and they share the

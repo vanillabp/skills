@@ -951,9 +951,10 @@ its default base path. The simulator answers:
   `POST /bpms/api/v1_1/workflow-module/{id}`) is listed only for a user in one
   of them, and a module without groups, or with an empty list, for nobody. The start page of the dev shell needs it
   (`DS-024`). Without a chosen user,
-  `GET /official-api/gui/api/v1/app/current-user` answers 200 without a body, as the simulator of
-  VanillaBP does. This is the one answer that differs from the cockpit's 401. Each simulated system
-  has a prefix of its own, and below it is the path of the original.
+  `GET /official-api/gui/api/v1/app/current-user` answers 401, as the cockpit does. The
+  simulator of VanillaBP does the same in the releases after 1.0.0, see
+  [dev-shell.md](dev-shell.md#the-dev-shell-simulator). Each simulated system has a prefix of its
+  own, and below it is the path of the original.
 - Every path of the GUI API that the user interface, the module host, the three test modules and
   the blueprints call, below `/gui/api/v1` and below `/official-api/gui/api/v1`. The blueprints
   ask, for example, `GET /workflow-module/{id}`. Read their frontends to find these calls, see
