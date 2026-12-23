@@ -922,9 +922,9 @@ its default base path. The simulator answers:
   as the provider does after its end of session. With `Q-HOSTING` `embedded` or `behind`, a page
   without the login cookie gets a redirect to the login path before any file of the user
   interface, and a request that does not ask for `text/html` gets 401, as in the backend. The
-  address is kept, so the login ends on the same page (`AUTH-009`, `AUTH-010`, `AUTH-007`). An
-  answer without a body, such as `current-user` without a login, carries `Content-Length: 0`, as
-  the cockpit's does.
+  address is kept, so the login ends on the same page (`AUTH-009`, `AUTH-010`, `AUTH-007`). Without
+  a login, `GET /gui/api/v1/app/current-user` answers 401, as the backend does. An answer without a
+  body, such as the one to giving a task back, carries `Content-Length: 0`, as the cockpit's does.
 - The BPMS API under `/bpms/api/v1_1`, so a test can set up its data the way a workflow module
   does: register a module, report a case or a user task, then read the list. Every test, also a
   test of a dev shell, sets up its data through these calls over HTTP, never through a function of
@@ -950,8 +950,10 @@ its default base path. The simulator answers:
   user sees. As in the cockpit, a module which registered groups (`accessibleToGroups` in the body of
   `POST /bpms/api/v1_1/workflow-module/{id}`) is listed only for a user in one
   of them, and a module without groups, or with an empty list, for nobody. The start page of the dev shell needs it
-  (`DS-024`). Each simulated system has a prefix of its
-  own, and below it is the path of the original.
+  (`DS-024`). Without a chosen user,
+  `GET /official-api/gui/api/v1/app/current-user` answers 200 without a body, as the simulator of
+  VanillaBP does. This is the one answer that differs from the cockpit's 401. Each simulated system
+  has a prefix of its own, and below it is the path of the original.
 - Every path of the GUI API that the user interface, the module host, the three test modules and
   the blueprints call, below `/gui/api/v1` and below `/official-api/gui/api/v1`. The blueprints
   ask, for example, `GET /workflow-module/{id}`. Read their frontends to find these calls, see

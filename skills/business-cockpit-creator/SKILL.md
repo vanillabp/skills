@@ -193,7 +193,10 @@ Before the first line of code, write `CHECKLIST.md` and the plan.
 Write `CHECKLIST.md` into the project:
 
 1. Copy [references/reference-1.0.0.md](references/reference-1.0.0.md) into it, with the version
-   of the reference at the top.
+   of the reference at the top. Its links point to other pages of this skill, which the project does
+   not have. So turn each one into the full address below
+   `https://github.com/vanillabp/skills/blob/main/skills/business-cockpit-creator/`: `interview.md`
+   becomes `references/interview.md` there, and `../SKILL.md` becomes `SKILL.md`.
 2. Drop the items that depend on an interview answer the user gave the other way. Mark them as
    "not chosen" with the question id in their column "Applies", instead of deleting them, so a
    diff stays readable.

@@ -47,9 +47,9 @@ What your user interface needs from the backend application:
   first, because it may have to handle the token itself. Then its static files, its shell
   `index.html` and the two endpoints `GET /gui/api/v1/app/info` and
   `GET /gui/api/v1/app/current-user` stay open.
-- In every variant the user interface logs in again when needed. When `current-user` answers without
-  a user, or any call answers 401, `current-user` included, it sends the browser to the login of the
-  backend. That happens when a session ends while the page is open.
+- In every variant the user interface logs in again when needed. When any call
+  answers 401, `current-user` included, or `current-user` answers 200 without a body, it sends the
+  browser to the login of the backend. That happens when a session ends while the page is open.
 - `application.spa-default-file` names the shell, by default `classpath:/static/index.html`. Every
   path that no controller and no file answers gets this file instead of an error. That is what
   makes a link into the middle of your application work.

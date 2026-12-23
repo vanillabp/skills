@@ -318,11 +318,12 @@ template. Every chain keeps five things, whatever the login is:
    after `business-cockpit.jwt.cookie.expires-duration` while somebody works.
 4. `JwtSecurityContextRepository` is the place the login is written to. So every login ends in the
    same cookie, `bc` by default.
-5. Every request of the dispatcher types `ASYNC` and `ERROR` is let through, with
-   `dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()` as the first
-   rule. The reason is in [When a browser goes away](#when-a-browser-goes-away) (`BE-033`).
+5. Every request of the dispatcher types `ASYNC`, `ERROR` and `INCLUDE` is let through, with
+   `dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()`
+   as the first rule. The reason is in [When a browser goes away](#when-a-browser-goes-away) (`BE-033`).
 
-`anyRequest()` is `authenticated()`. CSRF protection and CORS stay off, as in `container`. The
+`anyRequest()` is `authenticated()`. CSRF protection, CORS and the anonymous login of Spring Security
+stay off, as in `container`. The
 cookie is the only credential, so what keeps another site from using it is this: every GUI endpoint
 which changes something is PATCH, PUT or DELETE with a JSON body, which a browser sends to another
 site only after a CORS preflight the cockpit does not answer, and the cookie is `SameSite=Lax` by
@@ -350,9 +351,10 @@ authorizationRequests.setAuthorizationRequestCustomizer(
 http
     .csrf(AbstractHttpConfigurer::disable)
     .cors(AbstractHttpConfigurer::disable)
+    .anonymous(AbstractHttpConfigurer::disable)
     .authorizeHttpRequests(requests -> requests
         // a later dispatch of a request that was checked already, see "When a browser goes away"
-        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
         .permitAll()
         .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
             staticRequestMatcher)
@@ -393,12 +395,12 @@ http
         PassiveJwtSecurityFilter.class);
 ```
 
-Keep the anonymous login of Spring Security on, although the chain of `container` turns it off.
-Without it a request without a login has no authentication at all. Then the library's `UserContext`
-throws, and `GET /gui/api/v1/app/current-user` answers 401, although the OpenAPI file promises 200
-without a body. The user interface takes both answers as "not logged in", see
-[gui-api.md](gui-api.md#protection-and-login), but the backend keeps to the file.
-`anyRequest().authenticated()` still refuses an anonymous request.
+Turn the anonymous login of Spring Security off, as the chain of `container` does. Then a request
+without a login has no authentication at all, and `GET /gui/api/v1/app/current-user` answers 401,
+like every other path of the GUI API that needs a user. With the anonymous login on it would answer
+200 without a body. The matchers with `permitAll` do not need the anonymous login: they let a request
+through without asking who sends it. What the user interface makes of the answer is in
+[gui-api.md](gui-api.md#protection-and-login).
 
 The cockpit's token names the user but carries no groups. The groups come from the user directory
 on every request, see [The user directory](#the-user-directory). So do not write a
@@ -610,10 +612,9 @@ the login lives in the cookie of the cockpit only.
 
 The cockpit proves this login with `ALoginWithAFormTest` in the module `container` of
 [vanillabp/business-cockpit](https://github.com/vanillabp/business-cockpit/blob/main/container/src/test/java/io/vanillabp/derived/cockpit/ALoginWithAFormTest.java).
-Build the chain as that test does, with two differences. The test turns the anonymous login off and
-has no rule for the dispatcher types. The chain here keeps the anonymous login on and starts with
-that rule, like the chain with `oauth2Login` above and for the same reasons. These two points are
-tried with `oauth2Login` only:
+Build the chain as that test does, with one difference. The test has no rule for the dispatcher
+types. The chain here starts with that rule, like the chain with `oauth2Login` above and for the same
+reason. The rule is tried with `oauth2Login` only:
 
 ```java
 @Bean
@@ -631,9 +632,10 @@ public SecurityFilterChain guiHttpSecurity(
     return http
         .csrf(AbstractHttpConfigurer::disable)
         .cors(AbstractHttpConfigurer::disable)
+        .anonymous(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(requests -> requests
             // a later dispatch of a request that was checked already, see "When a browser goes away"
-            .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+            .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
             .permitAll()
             .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
                 staticRequestMatcher)
@@ -704,19 +706,21 @@ and the stream answers from another one. When the browser closes the tab, Tomcat
 request a second time, as an `ASYNC` or an `ERROR` dispatch. Spring Security checks every dispatch.
 But `PassiveJwtSecurityFilter` reads the cookie only once per request and does not run again on
 this dispatch. So Spring Security finds no login and writes an
-`AuthenticationCredentialsNotFoundException` into the log. The first dispatch was checked already,
+`AuthenticationCredentialsNotFoundException` into the log. Sometimes Tomcat finds the connection gone
+before Spring does. Then it shows the error page of the stream. The answer has started already, so
+Tomcat includes the page, and that dispatch is an `INCLUDE`. The first dispatch was checked already,
 so the chain lets these later dispatches through without a check:
 
 ```java
 .authorizeHttpRequests(requests -> requests
-    .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+    .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
     .permitAll()
     // then the open matchers and anyRequest(), as above
 ```
 
 This is the first rule of `guiHttpSecurity`, whatever the login is (`BE-033`). It lets nothing
-through that was not checked before: a request that reaches an `ASYNC` or `ERROR` dispatch has
-passed the chain on its first dispatch.
+through that was not checked before: only the server itself can dispatch a request again, so a
+request that reaches such a dispatch has passed the chain on its first one.
 
 The second thing is the write to a connection that is gone. The next event or ping of the stream
 fails with `java.io.IOException: Broken pipe`, and the log shows "Servlet container error

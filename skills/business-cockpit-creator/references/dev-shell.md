@@ -448,8 +448,9 @@ groups `ADMIN` and `RISK_ASSESSMENT`.
 These users are three things at once: the entries of the user choice in the shell, the user
 directory of the simulator, and their groups become the rights in the token. The simulator does not
 resolve groups in the token on purpose. A group hierarchy is the business application's job. Only
-`GET /official-api/gui/api/v1/app/current-user` answers with the resolved groups, as the cockpit does,
-and the simulator decides with the same groups which workflow modules a user sees.
+`GET /official-api/gui/api/v1/app/current-user` answers with the resolved groups, as the cockpit does.
+While no user is chosen, it answers 200 without a body, where the cockpit answers 401. The simulator
+decides with the same groups which workflow modules a user sees.
 
 Nobody logs in. The simulator writes the same JWT into the same cookie the cockpit uses, and switching
 the user is a `POST`. The secret for signing is in plain text in its configuration, because the point
