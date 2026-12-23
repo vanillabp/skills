@@ -96,7 +96,8 @@ artifacts. So the parent imports two BOMs in its `dependencyManagement`. The fir
 version of `spring-boot-dependencies` in the root `pom.xml` of the `business-cockpit` repository at
 the tag of `Q-COCKPIT-VERSION`, in the property `spring-boot.version`. The second is the cockpit's
 BOM, `io.vanillabp.businesscockpit:business-cockpit-bom`, with the version of `Q-COCKPIT-VERSION`
-in the property `business-cockpit.version`:
+in the property `business-cockpit.version`. A newer Spring Boot needs a third BOM, see
+[A newer Spring Boot](#a-newer-spring-boot).
 
 ```xml
 <dependency>
@@ -117,8 +118,8 @@ in the property `business-cockpit.version`:
 
 The cockpit's BOM brings `io.vanillabp:vanillabp-bom`, `mongodb-changesets` and the cockpit's own
 artifacts, among them `business-cockpit` and `bpms-protobuf-api`. It imports no BOM of Spring. So
-the modules name all of them and the Spring Boot starters without a version. Do not import
-`spring-cloud-dependencies`: the library's proxy under `/wm/` is
+the modules name all of them and the Spring Boot starters without a version. With the Spring Boot
+of the cockpit, do not import `spring-cloud-dependencies`: the library's proxy under `/wm/` is
 `spring-cloud-starter-gateway-server-webmvc`, and the library brings it in the version it is built
 with. Neither the BOM nor the library brings OpenFeign or OkHttp. An application that uses them for
 clients of its own names them, with their versions, in its own POM.
@@ -139,6 +140,30 @@ from the snapshot repository of Maven Central
 (`https://central.sonatype.com/repository/maven-snapshots/`), and the parent names that
 repository only for as long as `Q-COCKPIT-VERSION` is a snapshot. Propose a release version in
 `Q-COCKPIT-VERSION`.
+
+### A newer Spring Boot
+
+The backend may take a newer Spring Boot than the one the cockpit is built with. Then Spring Cloud
+has to move too. The proxy of the library is the gateway of Spring Cloud, and Spring Cloud checks
+the version of Spring Boot at the start. Cockpit 1.0.0 is built with Spring Boot 4.1.3 and brings
+the train 2025.1, which accepts Spring Boot 4.0 and 4.1 only. On Spring Boot 4.2 the start ends
+with `CompatibilityNotMetException`. So the parent imports `spring-cloud-dependencies` as well,
+directly after `spring-boot-dependencies`, in the train built for that Spring Boot. For 4.2 that is
+2026.0:
+
+```xml
+<dependency>
+  <groupId>org.springframework.cloud</groupId>
+  <artifactId>spring-cloud-dependencies</artifactId>
+  <version>${spring-cloud.version}</version>
+  <type>pom</type>
+  <scope>import</scope>
+</dependency>
+```
+
+With Gradle, `org.springframework.cloud:spring-cloud-dependencies` comes in as one more
+`platform(...)`. The two versions move together with every minor version of Spring Boot. Cockpit
+1.0.0 was tried with Spring Boot 4.2.1 and Spring Cloud 2026.0.1, with Maven only.
 
 ## With Gradle
 
@@ -293,11 +318,12 @@ template. Every chain keeps five things, whatever the login is:
    after `business-cockpit.jwt.cookie.expires-duration` while somebody works.
 4. `JwtSecurityContextRepository` is the place the login is written to. So every login ends in the
    same cookie, `bc` by default.
-5. Every request of the dispatcher types `ASYNC` and `ERROR` is let through, with
-   `dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()` as the first
-   rule. The reason is in [When a browser goes away](#when-a-browser-goes-away) (`BE-033`).
+5. Every request of the dispatcher types `ASYNC`, `ERROR` and `INCLUDE` is let through, with
+   `dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE).permitAll()`
+   as the first rule. The reason is in [When a browser goes away](#when-a-browser-goes-away) (`BE-033`).
 
-`anyRequest()` is `authenticated()`. CSRF protection and CORS stay off, as in `container`. The
+`anyRequest()` is `authenticated()`. CSRF protection, CORS and the anonymous login of Spring Security
+stay off, as in `container`. The
 cookie is the only credential, so what keeps another site from using it is this: every GUI endpoint
 which changes something is PATCH, PUT or DELETE with a JSON body, which a browser sends to another
 site only after a CORS preflight the cockpit does not answer, and the cookie is `SameSite=Lax` by
@@ -328,7 +354,7 @@ http
     .anonymous(AbstractHttpConfigurer::disable)
     .authorizeHttpRequests(requests -> requests
         // a later dispatch of a request that was checked already, see "When a browser goes away"
-        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
         .permitAll()
         .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
             staticRequestMatcher)
@@ -368,6 +394,13 @@ http
     .addFilterAfter(new JwtRenewalFilter(properties.getJwt(), jwtMapper, updatesRequestMatcher),
         PassiveJwtSecurityFilter.class);
 ```
+
+Turn the anonymous login of Spring Security off, as the chain of `container` does. Then a request
+without a login has no authentication at all, and `GET /gui/api/v1/app/current-user` answers 401,
+like every other path of the GUI API that needs a user. With the anonymous login on it would answer
+200 without a body. The matchers with `permitAll` do not need the anonymous login: they let a request
+through without asking who sends it. What the user interface makes of the answer is in
+[gui-api.md](gui-api.md#protection-and-login).
 
 The cockpit's token names the user but carries no groups. The groups come from the user directory
 on every request, see [The user directory](#the-user-directory). So do not write a
@@ -579,7 +612,9 @@ the login lives in the cookie of the cockpit only.
 
 The cockpit proves this login with `ALoginWithAFormTest` in the module `container` of
 [vanillabp/business-cockpit](https://github.com/vanillabp/business-cockpit/blob/main/container/src/test/java/io/vanillabp/derived/cockpit/ALoginWithAFormTest.java).
-Build the chain as that test does:
+Build the chain as that test does, with one difference. The test has no rule for the dispatcher
+types. The chain here starts with that rule, like the chain with `oauth2Login` above and for the same
+reason. The rule is tried with `oauth2Login` only:
 
 ```java
 @Bean
@@ -599,6 +634,9 @@ public SecurityFilterChain guiHttpSecurity(
         .cors(AbstractHttpConfigurer::disable)
         .anonymous(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(requests -> requests
+            // a later dispatch of a request that was checked already, see "When a browser goes away"
+            .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
+            .permitAll()
             .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
                 staticRequestMatcher)
             .permitAll()
@@ -668,19 +706,21 @@ and the stream answers from another one. When the browser closes the tab, Tomcat
 request a second time, as an `ASYNC` or an `ERROR` dispatch. Spring Security checks every dispatch.
 But `PassiveJwtSecurityFilter` reads the cookie only once per request and does not run again on
 this dispatch. So Spring Security finds no login and writes an
-`AuthenticationCredentialsNotFoundException` into the log. The first dispatch was checked already,
+`AuthenticationCredentialsNotFoundException` into the log. Sometimes Tomcat finds the connection gone
+before Spring does. Then it shows the error page of the stream. The answer has started already, so
+Tomcat includes the page, and that dispatch is an `INCLUDE`. The first dispatch was checked already,
 so the chain lets these later dispatches through without a check:
 
 ```java
 .authorizeHttpRequests(requests -> requests
-    .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+    .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
     .permitAll()
     // then the open matchers and anyRequest(), as above
 ```
 
 This is the first rule of `guiHttpSecurity`, whatever the login is (`BE-033`). It lets nothing
-through that was not checked before: a request that reaches an `ASYNC` or `ERROR` dispatch has
-passed the chain on its first dispatch.
+through that was not checked before: only the server itself can dispatch a request again, so a
+request that reaches such a dispatch has passed the chain on its first one.
 
 The second thing is the write to a connection that is gone. The next event or ping of the stream
 fails with `java.io.IOException: Broken pipe`, and the log shows "Servlet container error
@@ -722,6 +762,15 @@ the repository.
 
 When neither chain is there, the library names the missing one in the log on every start. The
 checklist asks that the log names none (`BE-006`).
+
+The plan builds this chain and the actuator chain before the login. Once the application has any
+chain, Spring Boot's default chain is gone, and a request which no chain takes is not checked at
+all: the GUI API would be open. So the story of this chain also writes a closed `guiHttpSecurity`
+with `@Order(99)`, which refuses every request with 401. The login replaces it, see
+[The login](#the-login). The application does not start either before it has the bean
+`userDetailsProvider`, one `UserDirectoryService` (for `keycloak` and `ldap` the configuration of
+the library's directory, see [The user directory](#the-user-directory)) and the two mappers of
+`users/` (`BE-011`). So the first story that starts the application writes these as well.
 
 ## The user directory
 
@@ -1076,7 +1125,9 @@ business-cockpit:
   for a user who has none of their own.
 - `application.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
   With `behind` the application has the gateway route to the nginx instead, see
-  [project.md](project.md#behind-the-backend-behind).
+  [project.md](project.md#behind-the-backend-behind). The library then warns at every start that
+  `application.spa-default-file` is missing. Leave that warning: the nginx answers an unknown path
+  with `index.html`, and a value there would point to a file the application does not have.
 - `management.*` exposes the health and the endpoint of the user directory, see
   [Operations](#operations).
 - `spring.cloud.gateway.server.webmvc.trusted-proxies` is not set. Without it, a workflow module
@@ -1093,8 +1144,9 @@ business-cockpit:
   `business-cockpit.notification.smtp.enabled`, `.smtp.from` and
   `business-cockpit.notification.interval` switch on the e-mails.
   `container/src/main/resources/config/application-mailpit.yaml` is the template. The interval is
-  one minute by default. A test that waits for a mail sets it to `1s` in its own properties, so it
-  does not wait a minute.
+  one minute by default. A test that waits for a mail sets it to `PT1S` in its own properties, so it
+  does not wait a minute. Every key of the library that holds a time takes an ISO-8601 duration
+  only. A value like `1s` ends the start.
 - The mail of the library links the task and the task list with a path per language. Without a
   configuration it is `/aufgabe/<id>` and `/aufgaben` in German, and `/task/<id>` and `/tasks` in
   every other language. With `Q-ROUTES` the application names its own paths,
@@ -1330,13 +1382,15 @@ writes that file for local development:
   `business-cockpit-directory`, with service accounts on, only the role `view-users` of
   `realm-management`, the client scope `kc-admin-api` among its `defaultClientScopes`, and its
   secret named in `application-local.yaml`. Without that client scope a newer Keycloak refuses the
-  token of the client at its admin REST API,
+  token of the client at its admin REST API. Set `fullScopeAllowed` to `false` on both clients, and
+  give the directory client its role through `clientScopeMappings` of `realm-management`. Keycloak
+  26.8 warns at every token of a client with full scope that the switch is deprecated,
 - the test users, each with a password and the groups they are a member of: the same users as the
   simulator of the UI repository, see
   [project.md](project.md#the-simulator-of-the-ui-repository). These are one user per group of
   `Q-VISIBLE-GROUPS` and `Q-SUB-LISTS`, one user in no group, and the users of each blueprint
   application of the last check, with the ids and groups of its `docker/dev-shell-simulator.yaml`
-  (`BE-036`). So the guide to try the cockpit by hand and the blueprints work without editing the
+  (`BE-036`). A user id that several applications name gets the groups of all of them. So the guide to try the cockpit by hand and the blueprints work without editing the
   realm.
 
 There is no mapper for a claim `groups`. The cockpit takes the groups of a user from the user
@@ -1368,7 +1422,9 @@ verdaccio:
 ```
 
 Pin the image to a version, like every other image, and let the tool that updates the dependencies,
-for example Renovate, keep it current. `verdaccio-storage` is a named volume of the compose file, so
+for example Renovate, keep it current within the major version 6. Verdaccio 7 refuses the token
+`local-only` of the UI repository with 401, so `npm publish` fails there. Do not raise the major
+version without a login for publishing. `verdaccio-storage` is a named volume of the compose file, so
 the published packages stay when the container starts again. `docker compose down -v` empties it.
 
 `verdaccio/config.yaml` keeps the organisation's scope in the registry itself and passes every
@@ -1383,6 +1439,7 @@ packages:
   '<scope>/*':
     access: $all
     publish: $all
+    unpublish: nobody
   '**':
     access: $all
     proxy: npmjs
@@ -1396,7 +1453,9 @@ log:
   packages there must never mix with the organisation's.
 - Anybody may publish to the own scope, without a login. The registry runs on the developer's
   machine only, so this is safe there and nowhere else. The `README.md` says so.
-- There is no `unpublish`. A published snapshot stays, and the next one gets a higher counter.
+- Nobody may unpublish. Without the line `unpublish`, Verdaccio lets everybody who may publish
+  unpublish as well. The group `nobody` has no member, because the registry has no logins. So a
+  published snapshot stays, and the next one gets a higher counter.
 
 The service is left out when `Q-NPM-SCOPE` names a registry of its own. Then the
 UI repository publishes there, and the types build reads from there.
@@ -1437,6 +1496,27 @@ way `container/src/test/java/io/vanillabp/derived/cockpit/ApplicationWithoutTheB
 does. It sets the few keys the start needs, then asks `GET /gui/api/v1/app/info` and checks the
 title. A second request, without a login, to a list answers 401. With OIDC the test needs no
 Keycloak: it also checks that a page without a login is sent on to the provider.
+
+The provider is configured with `issuer-uri`, see
+[Logging out at the provider](#logging-out-at-the-provider), and Spring reads the discovery
+document of the issuer while the application starts. Without a Keycloak the start fails there. An
+empty `issuer-uri` does not help, Spring still tries to read it. So such a test points the
+registration at a second provider with fixed endpoints, which nobody needs to answer:
+
+```text
+--spring.security.oauth2.client.registration.keycloak.provider=keycloak-without-discovery
+--spring.security.oauth2.client.registration.keycloak.client-secret=unused
+--spring.security.oauth2.client.provider.keycloak-without-discovery.authorization-uri=http://localhost:1/auth
+--spring.security.oauth2.client.provider.keycloak-without-discovery.token-uri=http://localhost:1/token
+--spring.security.oauth2.client.provider.keycloak-without-discovery.jwk-set-uri=http://localhost:1/certs
+--spring.security.oauth2.client.provider.keycloak-without-discovery.user-name-attribute=preferred_username
+```
+
+A provider without discovery gives the registration no grant type and no redirect address. So
+`application.yaml` names both in the registration, `authorization-grant-type: authorization_code`
+and `redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"`, or the start fails with
+"authorizationGrantType cannot be null". Every other test that starts the application without a
+Keycloak needs the same keys. Keep them in one helper class of the tests.
 
 This test proves that the generated application starts and that nothing of the library is missing.
 The end-to-end tests of the UI repository do not start this backend. They run against the
@@ -1503,8 +1583,12 @@ Two settings keep them fast and right:
   [The user directory](#the-user-directory). `application.yaml` exposes this endpoint with
   keycloak and LDAP, and the test sends the request with the user of operations, see
   [Operations](#operations).
-- A test that waits for a notification mail sets `business-cockpit.notification.interval` to `1s`,
-  see [The configuration](#the-configuration).
+- A test that waits for a notification mail sets `business-cockpit.notification.interval` to `PT1S`,
+  see [The configuration](#the-configuration). The cockpit sends mails only to users who used it
+  within the last 90 days (`business-cockpit.notification.recipients-active-within`). It notes that
+  use when `GET /gui/api/v1/app/current-user` answers a logged-in user, not at the login itself. So
+  the test calls this endpoint after the login, as the user interface does, before it reports the
+  user task.
 
 ## The README
 

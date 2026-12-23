@@ -7,6 +7,10 @@ The VanillaBP kit `@vanillabp/bc-module-kit` is the minimum every cockpit keeps,
 `vanillabp/business-cockpit-module-kit` has four conformance modules, one in React, one in Vue and
 two in Angular, and a browser test for them. The second Angular module, `second-angular-module`, is
 the Angular example built a second time with another module id. It brings its own copy of Angular.
+Release `1.0.0` of the kit, the npm tag `latest` today, has only the first three. The fourth module
+and the part of the test with two Angular modules come with the next release. So the setup script
+reads which modules the folder `dist/conformance/wm` holds, and registers each of them. The test
+refuses a module id it does not know, so `BC_USER_TASK_PAGES` names exactly these modules.
 The kit made these modules for this test, so they check exactly the criteria of its contract. The
 slice `conformance` of the plan builds them and runs this test in a story of its own, see
 [The fixed list of slices](working-in-stories.md#the-fixed-list-of-slices). Run that
@@ -57,13 +61,16 @@ with areas and for one without, because the conformance modules offer both.
    well: the test fills in the form before it claims, and the barrier over the page of an unclaimed
    task would take every click. Write both steps into a setup
    script of the end-to-end tests, so they run again for every test run. The script registers all
-   four modules and creates four user tasks, one of them for `second-angular-module`. The simulator
-   keeps the data in memory only.
-5. Run the test with the address of your user interface and the path of the page of each user task:
+   modules of `dist/conformance/wm` and creates one user task for each, also for
+   `second-angular-module` when the release has it. The simulator keeps the data in memory only.
+5. Run the test with the address of your user interface and the path of the page of each user task.
+   Against the simulator, the address is the one of the simulator, never the one of the dev server,
+   because the browser of a test always opens the simulator, see
+   [project.md](project.md#the-simulator-of-the-ui-repository):
 
    ```bash
-   BC_COCKPIT_URL=http://localhost:5173 \
-   BC_USER_TASK_PAGES="react-module=/tasks/4711 vue-module=/tasks/4712 angular-module=/tasks/4713 second-angular-module=/tasks/4714" \
+   BC_COCKPIT_URL=http://127.0.0.1:8079 \
+   BC_USER_TASK_PAGES="react-module=/tasks/4711 vue-module=/tasks/4712 angular-module=/tasks/4713" \
    BC_STORAGE_STATE=e2e/.auth/user.json \
    node --test cockpit.test.js
    ```
@@ -89,7 +96,7 @@ page again, as the routers of Angular, React and Vue do, see
 [behaviour.md](behaviour.md#the-screens). The test checks that the page was not loaded
 again, and that the forms of both modules still work while two copies of Angular run side by side.
 Without the pages of both `angular-module` and `second-angular-module` in `BC_USER_TASK_PAGES`,
-the test skips this part. So always give it all four pages.
+the test skips this part. So always give it the page of every module the release has.
 
 One failure is not the cockpit's. `userTask.title` is a text per language (`Translatable`), in the
 GUI API, in the kit's types and in your types library. A part that draws it as if it were a string

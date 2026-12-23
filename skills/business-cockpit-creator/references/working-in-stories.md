@@ -185,7 +185,7 @@ settings|The settings of a user are kept on the server|SET-001, SET-002, SET-004
 task-list|A clerk sees the tasks waiting for them|BE-004, NAV-001, NAV-002, TL-008, TL-012, TL-013, TL-015, TL-016, TL-018, TL-024, TL-032, COL-015, COL-017, COL-018, COL-019, COL-021, BE-020, TL-033
 status-line|A clerk switches between open and closed tasks and sees the counts|TL-001, TL-002, TL-003, TL-005, TL-006, TL-009, TL-010, TL-021, TL-026, TL-028
 row-looks|A clerk sees which tasks are unread, ended or suspended|TL-007, TL-023, TL-027
-actions|A clerk claims, proposes, marks and puts aside a task in the list|TL-029, TL-011, TL-030, TL-014, TL-017, TL-025, ACT-001, ACT-003, ACT-004, ACT-005, ACT-006, ACT-007, ACT-008, ACT-009, ACT-010, ACT-012, ACT-013, ACT-014, ACT-015, ACT-016, ACT-017
+actions|A clerk claims, proposes, marks and puts aside a task in the list|TL-029, TL-011, TL-030, TL-014, TL-017, TL-025, ACT-001, ACT-003, ACT-004, ACT-005, ACT-006, ACT-007, ACT-008, ACT-009, ACT-010, ACT-012, ACT-013, ACT-014, ACT-015, ACT-016
 search|A clerk searches, filters and sorts a list|SRCH-001, SRCH-002, SRCH-003, SRCH-004, SRCH-005, SRCH-006, SRCH-007, SRCH-008, SRCH-009, SRCH-026, SRCH-027, SRCH-033, SRCH-034
 paging|A clerk scrolls through very many tasks|I18N-007, SRCH-010, SRCH-011, SRCH-012, SRCH-013, SRCH-014, SRCH-015, SRCH-016, SRCH-017, SRCH-018, SRCH-019, SRCH-020, SRCH-021, SRCH-022, SRCH-023, SRCH-024, SRCH-025, SRCH-028, SRCH-029, SRCH-030, SRCH-031, SRCH-032
 tools|A clerk acts on several selected tasks at once|TL-019, TL-031, ACT-018
@@ -193,11 +193,11 @@ module-kit|A workflow module builds its parts against the module kit|PKG-006, PK
 module-loading|The cockpit loads the parts of the modules|EXT-005, EXT-007, EXT-008, EXT-009, EXT-010, EXT-011, EXT-016, EXT-019, EXT-021, EXT-026, EXT-027, EXT-029, EXT-031, EXT-033, EXT-034, EXT-035, EXT-036, EXT-037, EXT-041, EXT-043, EXT-044, EXT-045, EXT-046, EXT-047, EXT-048, EXT-049, EXT-050, EXT-051, EXT-052, EXT-053, EXT-054, EXT-055, EXT-056, EXT-057, EXT-059, EXT-061
 module-columns|The lists show the columns of the modules|COL-001, COL-003, COL-004, COL-005, COL-006, COL-007, COL-008, COL-009, COL-010, COL-011, COL-012, COL-013, COL-014, COL-016, COL-020, COL-022, COL-023
 task-page|A clerk opens a task and works on it in the form of the module|TL-022, ACT-019, TF-001, TF-004, TF-005, TF-006, TF-008, TF-016, TF-019, TF-020, TF-022, TF-023, TF-025, TF-026, TF-027, TF-029, TF-039, TF-040, TF-041, TF-042
-task-tab|A clerk works on a task in a tab of its own and goes back to the list|TF-007, TF-017, TF-018, TF-024, TF-045
+task-tab|A clerk works on a task in a tab of its own and goes back to the list|TF-007, TF-017, TF-018, TF-045
 barrier|A clerk claims a task before working on it, and a suspended task waits|TF-030, TF-031, TF-035, TF-036, TF-038, TF-043, TF-044
-case-list|A clerk looks up a case in the case list|NAV-003, WL-001, WL-002, WL-003, WL-004, WL-005, WL-006, WL-007, WL-008, WL-009, WL-010, WL-011, WL-012, WL-013, WL-014
+case-list|A clerk looks up a case in the case list|NAV-003, WL-001, WL-002, WL-003, WL-004, WL-005, WL-006, WL-007, WL-008, WL-009, WL-010, WL-011, WL-012, WL-013, WL-014, TF-024
 case-page|A clerk opens the page of a case|NAV-004, TF-013, WP-001, WP-003, WP-007, WP-008, WP-009, WP-010, WP-011, WP-012, WP-014, WP-015
-live|A clerk sees changes without a reload|TF-011, TF-037, LIVE-001, LIVE-002, LIVE-003, LIVE-004, LIVE-005, LIVE-006, LIVE-007, LIVE-008, LIVE-009, LIVE-010, LIVE-011, LIVE-012, LIVE-013, LIVE-014, LIVE-015, LIVE-016, LIVE-017, LIVE-018, LIVE-019, LIVE-020, LIVE-021, LIVE-022, LIVE-023, LIVE-024, LIVE-025
+live|A clerk sees changes without a reload|TF-011, TF-037, LIVE-001, LIVE-002, LIVE-003, LIVE-004, LIVE-005, LIVE-006, LIVE-007, LIVE-008, LIVE-009, LIVE-010, LIVE-011, LIVE-012, LIVE-013, LIVE-014, LIVE-015, LIVE-016, LIVE-017, LIVE-018, LIVE-019, LIVE-020, LIVE-021, LIVE-022, LIVE-023, LIVE-024, LIVE-025, ACT-017
 extension-points|A module adds pages, dialogs, buttons and charts of its own|BE-030, NAV-005, NAV-033, NAV-007, NAV-008, NAV-017, NAV-018, EXT-012, EXT-013, EXT-014, EXT-017, EXT-018, EXT-023, EXT-060, EXT-024, EXT-039, EXT-042
 language|A clerk works in their language, in every browser|NAV-014, NAV-015, NAV-016, NAV-028, SET-003, I18N-003, I18N-008
 rights-pictures|A clerk sees their rights and the pictures of persons|PKG-058, BE-021, BE-022, BE-023, BE-029, NAV-019, NAV-020, NAV-021, NAV-022, NAV-023, NAV-024, NAV-025, NAV-026, NAV-027, NAV-030, NAV-035, NAV-036
@@ -223,6 +223,14 @@ Mark as read or unread, follow-up and propose never become buttons or menus in a
 and give back, removing a candidate and the note sit in the cells of a row, see
 [behaviour.md](behaviour.md#the-tools-and-the-look-of-a-list). A row tool built early would have
 to go again in a later story.
+
+`TF-024` is in the slice `case-list`, not in `task-tab`: it clicks the title of a case, and the
+case list brings the first title of a case.
+
+The slice `actions` comes before the update stream and before the page of a task. So its stories
+prove `ACT-016` in the rows of the lists. The disabled actions in the header of the open task come
+with that header, in the slice `task-page`. `ACT-017` waits for an update event, so it is in the
+slice `live`.
 
 ## Planning: from the checklist to stories
 
@@ -362,7 +370,8 @@ These are the steps for one story. Do them in this order, and do not skip one.
 
    A story that changes the backend repository as well makes two commits with the same message:
    one in the backend repository, and one in the UI repository with the user interface and
-   `plan/`.
+   `plan/`. When both are folders of one Git repository (see the head of `INTERVIEW.md`), it is
+   one commit with both folders.
 
 10. Take the next story: go back to step 6 of
     [The first step of every start](#the-first-step-of-every-start-resume).
@@ -503,7 +512,10 @@ before the work can go on, goes into `plan/QUESTIONS.md` at once. Tell the user 
 
 When the user answers later, write the answer into the entry. If it differs from the default, add a
 new story at the end of `plan/INDEX.md` that changes the default into the answer. Its title names
-the question, for example "Apply the answer to ASK-003".
+the question, for example "Apply the answer to ASK-003". An answered entry of
+`plan/QUESTIONS-DRAFT.md` moves to `plan/QUESTIONS.md`, under the heading of its topic as
+[At the end of the plan](#at-the-end-of-the-plan) describes, with its answer. So the draft holds
+only open questions, and `plan/QUESTIONS.md` keeps every answer.
 
 When the answer changes an interview answer, write it into `INTERVIEW.md` as well, as
 [interview.md](interview.md#going-on-later) says.
@@ -728,8 +740,15 @@ npx playwright test
 ```
 
 Ids that only a build or the backend proves, such as most `PKG-` and `BE-` ids, are named in a
-comment of their check script instead of in an end-to-end test. Then add `plan/checks/` to the
-`grep -r` of this loop.
+comment of their check script instead of in an end-to-end test, in one line that starts with
+`# Proves:`. Then the loop also looks at these lines, and only at them:
+
+```sh
+  grep -rq "$id" e2e/ || grep -q "^# Proves:.*$id" plan/checks/*.sh || { echo "no test names $id"; exit 1; }
+```
+
+Do not add the whole folder `plan/checks/` to the `grep -r`. Every check script names the ids of
+its story in its test filter, so the loop would pass for an id that has no test at all.
 
 ### A question entry
 

@@ -28,6 +28,8 @@ before the first screen, not when something does not work.
 20. [A MUI Snackbar closes on a click elsewhere](#a-mui-snackbar-closes-on-a-click-elsewhere)
 21. [A toast outside a modal dialog cannot be clicked](#a-toast-outside-a-modal-dialog-cannot-be-clicked)
 22. [The scroll bar stops short of the end in Chromium](#the-scroll-bar-stops-short-of-the-end-in-chromium)
+23. [A setting nobody wrote shows as a console error](#a-setting-nobody-wrote-shows-as-a-console-error)
+24. [Tests in parallel share the one simulator](#tests-in-parallel-share-the-one-simulator)
 
 ## Assigning makes a candidate
 
@@ -182,11 +184,19 @@ without them, and they reach the cockpit. Measured with Angular 22.2, with the d
 and with `ViewEncapsulation.ShadowDom`, also with several web components at once, after one was
 removed and after one was moved.
 
+This holds from Angular 22 on. Angular 20 and 21 write the styles of every component into the
+`<head>`, wherever the host element is, so a component in a shadow root shows without its styles,
+and the styles reach the cockpit. So take Angular 22 or newer for a module, and always for the
+Angular dev shell. A module that has to stay on an older version gives its components no styles and
+writes its style into each shadow root itself, as described below.
+
 One component created outside the page is enough to break this for the whole module. Angular
 remembers every place it has written styles to, and writes each style it uses into all of them. A
 component created through a `ViewContainerRef`, for example with `NgComponentOutlet`, gets a new
 host element which is not in the page yet, so from then on every style of the module goes into the
-`<head>` as well. The children of a template are not affected. A module which creates components
+`<head>` as well. The children of a template are not affected. An application remembers only its own
+places. So the Angular dev shell draws the parts with an application of their own, or the parts
+would get the styles of the dev shell and of its design library. A module which creates components
 that way gives its components no styles. It writes its style into each shadow root itself, in a
 `<style>` element in front of the component, as the Angular blueprint
 `cockpit-user-task-frontend-angular` does. A browser test which counts the `<style>` elements of the
@@ -195,9 +205,8 @@ page finds such a leak.
 `@angular/elements` does not fit the event protocol. It defines a web component class of its own,
 so the module would have to build the protocol a second time: the functions in the properties, the
 end of all subscriptions and the `DISCONNECTED` answers when the web component leaves the page.
-Use `defineBcElement` instead, start one Angular application per module with `createApplication`
-and `provideZonelessChangeDetection()`, and create the component in the shadow root with
-`createComponent` and `hostElement`. Hand it all properties of the cockpit as one input, for
+Use `defineBcElement` instead, start one Angular application per module with `createApplication`,
+and create the component in the shadow root with `createComponent` and `hostElement`. Hand it all properties of the cockpit as one input, for
 example `props`. Call `detectChanges()` once after the first `setInput`, so the component draws
 completely at once and shows no empty text. After that, signals and the events of the template tell
 Angular when to draw again.
@@ -234,6 +243,16 @@ Reading the code does not find this kind of bug. The measurement in
 [behaviour.md](behaviour.md#measuring-a-list) does: the heap grows with the distance scrolled, and
 the retaining path of a detached DOM node leads to the library. See
 [behaviour.md](behaviour.md#memory-that-comes-back).
+
+## A style that changes while scrolling adds a CSS class each time
+
+A virtual list moves its drawn rows to the place of the first one, for example with `top` or a
+`transform`. A CSS-in-JS style such as `sx` of MUI or `styled` of Emotion turns each new value into a
+CSS class of its own, and the class stays for good. In one generated cockpit, scrolling once through
+30,000 rows took the DOM from 3,100 to 22,000 nodes, because the development build of Emotion writes
+each class as a text node. The production build writes CSS rules instead, which grow just the same.
+The heap barely moved, so only the DOM nodes of the measurement showed it. Give such a value to the
+`style` attribute, and keep the CSS-in-JS styles for values with few forms.
 
 ## What needs a newer cockpit
 
@@ -321,8 +340,16 @@ answer of the one request the test is about with `page.waitForResponse`.
 The `Snackbar` of MUI calls `onClose` with the reason `clickaway` when the user clicks anywhere
 outside it. A toast that has to stay until the user clicks it away (`EXT-023`, `TF-011`) then goes
 on the first click into the page. Ignore that reason in `onClose`, and close the toast only on its
-own close button. Other libraries have such an option as well; check it for every toast that has to
-stay.
+own close button. The same holds for the reason `escapeKeyDown`: the Escape key is meant for an
+open dialog, and it must not close a sticky toast at the same time. So close a toast in `onClose`
+only for the reason `timeout`. Other libraries have such options as well; check them for every
+toast that has to stay.
+
+A MUI `Snackbar` is drawn where React draws it, inside the root of the page. An open MUI `Dialog`
+sets `aria-hidden` on that root. The toast still shows above the dialog, but a screen reader skips
+it, and a test that looks for its close button by role does not find it. Draw each `Snackbar`
+through a `Portal` into the body. A toast that comes while the dialog is open is then a sibling of
+the dialog and stays reachable.
 
 ## A toast outside a modal dialog cannot be clicked
 
@@ -353,3 +380,50 @@ So the test of `SRCH-025` opens the list fresh and then scrolls to its end, for 
 it in Firefox as well, see
 [behaviour.md](behaviour.md#the-longest-list-q-max-list-entries). If you find the cause, write it
 into `Notes` of the story file and tell the user.
+
+## A setting nobody wrote shows as a console error
+
+`GET /app/current-user/settings/{key}` answers 404 for a key the user never wrote. That is the
+normal answer for a new user, and the settings service keeps it as "no setting". Chromium still
+logs every answer of a `fetch` with a status of 400 or more as a console error, `Failed to load
+resource: the server responded with a status of 404`. The user interface cannot stop that. A test
+that expects no console errors leaves out exactly this line: a message of the console whose
+`location().url` is a settings path and whose text names the 404. Every other console error stays a
+fault.
+
+A module without parts answers the same way. The header asks every module the user may see, so the
+loader reads `/wm/<id>/bc-manifest.json` of each of them on every page. A module with a web path
+but without a manifest answers 404. That is a normal answer as well, see
+[module-loading.md](module-loading.md#one-registry-and-one-loader), and Chromium logs it the same
+way. So a test that registers a module takes it back at its end, for example with a delete path of
+the simulator. Otherwise the header of every later test asks that module, and a test that expects
+no console errors fails for a reason it does not test. A test that needs a module without a
+manifest on purpose leaves out the line whose `location().url` is the manifest of that module.
+
+The registry answers the same way. A list asks the list part of the module of every row. When the
+registry does not know that module, the loader asks `GET /gui/api/v1/workflow-module/{id}` for it,
+once per session, see [module-loading.md](module-loading.md#one-registry-and-one-loader). A module
+that is not registered, or that the user may not see, answers 404, and Chromium logs it. Many tests
+report rows of a module the simulator never registered. So a test that expects no console errors
+leaves out this line as well: a message whose `location().url` is a path below
+`/workflow-module/` and whose text names the 404. Keep both normal answers in one helper of the
+tests, so every spec file leaves out the same lines.
+
+A dev shell has one more such line. While no user is chosen, the simulator answers its question for
+the current user with 401, see [dev-shell.md](dev-shell.md#the-dev-shell-simulator). So the tests of
+the dev shells leave out a message whose `location().url` is
+`/official-api/gui/api/v1/app/current-user` and whose text names the 401, and nothing else.
+
+## Tests in parallel share the one simulator
+
+The end-to-end tests run against one simulator, which keeps its data in memory, and they share the
+test users. Playwright runs the test files in several workers at once by default. Then one test
+switches the language of `jane` while another test of `jane` expects the default language, or one
+test reports a task while another one compares a count. Such a test fails now and then, and never
+when it runs alone. Set `workers: 1` in `playwright.config.ts`, and let each test start from a known
+state, for example by removing the settings it changes when it logs in.
+
+The rows of a list need the same care. A list loads one page of `Q-PAGE-SIZE` rows, and the tasks
+earlier tests reported fill that page and every count. So give the simulator a request of its own
+that forgets all reported user tasks and cases, for example `DELETE /simulator-api/data`, and call
+it before each test that reads a list or a count. The modules and the settings stay.

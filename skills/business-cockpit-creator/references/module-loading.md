@@ -161,6 +161,13 @@ The options of the `application` builder in `angular.json`:
 }
 ```
 
+Run `ng build` with the environment variable `NG_BUILD_OPTIMIZE_CHUNKS=false`. With more than three
+files loaded by `import()`, the CLI runs an extra pass that merges chunks, and it moves code that
+several files share, such as the helpers for object spread, into the entry point. The entry point
+imports every entry, forms included. So a data entry which shares a file with a form, for example
+the one with the names of the web components, then imports all of Angular, and `bc-check-entries`
+fails. Without that pass the shared code stays in a chunk of its own.
+
 `statsJson` writes `browser-stats.json`, the metafile of the esbuild inside the CLI. Its `outputs` name
 each file relative to the output folder, and `entryPoint` names the source file of an entry. The
 script after `ng build` takes the file of each entry from there and writes `bc-manifest.json`, the
@@ -368,7 +375,7 @@ First the address. It is built from `uiUri` by one rule, see
 
 - A `uiUri` that starts with `http://` or `https://` is a whole address and stays as it is.
 - Every other `uiUri` is a path of the module. The address is `/wm/<workflowModuleId>/` plus this
-  path.
+  path, with one slash between them: `/review/7` becomes `/wm/<workflowModuleId>/review/7`.
 
 Then `uiUriType` decides what happens with the address. Only the type decides, never the form of
 the address. A convention like "a whole address opens in a new tab" breaks sooner or later, and a
@@ -377,9 +384,11 @@ names for it. The values are a convention between this user interface and its wo
 (`Q-UI-URI-TYPE`). The types library lists them, and the types jar carries them as Java constants,
 see [project.md](project.md#the-types-jar). The defaults:
 
-- `ES_MODULES`: the address is the manifest of the module. Usually the module reports the path
-  `/bc-manifest.json`, so the cockpit loads the parts named in
-  `/wm/<workflowModuleId>/bc-manifest.json`.
+- `ES_MODULES`: the row's parts come through the loader. Usually the module reports the path
+  `/bc-manifest.json`. The loader keeps one manifest per module, not per row, so it always reads
+  `/wm/<workflowModuleId>/bc-manifest.json`, whatever form `uiUri` has: `/bc-manifest.json`, `/`
+  or a whole address. The cockpit loads nothing from a whole address, because a part must come
+  from the origin of the cockpit, see [Self-contained ES modules](#self-contained-es-modules).
 - `EXTERNAL`: the address is a page of the module's own. The cockpit opens it in a window or tab of
   its own and loads nothing into its own page. The list stays where it is.
 
@@ -477,11 +486,16 @@ user task, on the page of a case, in the header, on a page of a module and in a 
 2. Load. First the cockpit asks the browser with `customElements.get(name)` whether every web
    component it is going to draw is defined already, from the build of the module the loader holds
    now. The loader remembers which build defined which name: it notes the names once
-   `whenDefined` resolved for them after it loaded a visual entry. If all of them are defined, the
+   `whenDefined` resolved for them after it loaded a visual entry. A visual entry often defines
+   more web components than one part draws, for example all buttons of the header. A name that is
+   defined but was never noted belongs to the build the loader holds now. Only a name noted for
+   another build is one of an earlier build. If all of them are defined, the
    cockpit skips this step and draws at once, without a loading state, without `import()` and
    without waiting. This is the usual case for the second task of the same kind. Otherwise the
    cockpit asks the loader for the visual entry the answer names. The loader imports it through
-   the manifest, the same way as a data entry. When the browser evaluates the entry, the
+   the manifest, the same way as a data entry. It takes the manifest the ask step read and does
+   not check it again. So the visual entry comes from the same build as the answer, and one ask
+   reads the manifest at most once. When the browser evaluates the entry, the
    entry calls `customElements.define` for its web components. The cockpit then waits for each
    web component it is going to draw with `customElements.whenDefined(name)`, together with a
    time limit, by default 10 seconds. An entry may define its web components a little later, for
@@ -489,6 +503,10 @@ user task, on the page of a case, in the header, on a page of a module and in a 
 3. Draw. The cockpit creates the element with `document.createElement(name)` in its area, sets the
    properties and listens for its requests, see [What a part gets](types.md#what-a-part-gets). For a
    user task it hands over the plain data, and the wrapper of the module turns it into `BcUserTask`.
+   A constructor of the web component that throws does not reach the caller of `createElement`.
+   The browser reports the error to the page and returns a plain `HTMLUnknownElement` instead. So
+   a `try` around `createElement` never sees it. Check the class of what you got:
+   `element instanceof customElements.get(name)`. When that is false, creating the element failed.
 
 What the user sees in each step:
 
@@ -640,12 +658,11 @@ runs in the same `window`, with the same `customElements` registry and the same 
 a module does not put anything on `window` that another part reads, registers no global CSS, and
 loads no polyfill that changes a global API.
 
-The most common of these polyfills is `zone.js`, and so Angular modules run zoneless, with
-`provideZonelessChangeDetection()`. `zone.js` patches timers, promises and events of the whole
-page. Two Angular modules with `zone.js` patch them twice, and the second copy fails or slows every
-part down. An Angular cockpit runs zoneless as well. Zoneless change detection is stable since
-Angular 20.2. A form that relies on `zone.js` to notice changes uses signals instead, or calls
-`markForCheck()`.
+The most common of these polyfills is `zone.js`, and so Angular modules run zoneless. `zone.js`
+patches timers, promises and events of the whole page. Two Angular modules with `zone.js` patch them
+twice, and the second copy fails or slows every part down. An Angular cockpit runs zoneless as well.
+Since Angular 21 this is the default. Only an older version needs `provideZonelessChangeDetection()`.
+A form that relies on `zone.js` to notice changes uses signals instead, or calls `markForCheck()`.
 
 An Angular cockpit which keeps `zone.js` still loads zoneless modules. This was measured with
 Angular 22.2 and `zone.js` 0.16, with two Angular modules side by side in one page. `zone.js` runs
@@ -676,8 +693,22 @@ counts.
 network emulated in the browser with 10 Mbit/s and a round trip of 40 ms. Every time ends when the
 form shows the data it asked its own backend for, so it holds that request as well.
 
-How the framework of the cockpit changes these numbers is still open. That is the measurement in
-real cockpits, a Vue cockpit with a React and an Angular module and so on.
+How the framework of the cockpit changes these numbers was measured in a React cockpit with MUI,
+generated with this description, with the same three blueprints, nginx and lines. The bytes stay
+the same, and so does the time of the module without network delay. What changes:
+
+- The cockpit reads the user task from the GUI API before it asks the module for the form, and the
+  form then asks its own backend. So a form of the same kind again takes two round trips, about
+  100 ms on the slow line, and a form of another kind three, about 150 ms.
+- On the slow line the files of the module share the line with the cockpit's own requests. With
+  gzip the first form takes 360 to 480 ms from the request of the manifest, about 100 ms more than
+  in the neutral host. The whole page, the cockpit included, takes about 1 s.
+- A cockpit that opens every task in a tab of its own (`Q-OWN-WINDOW`) loads a page for every
+  task. With a warm cache that took about 450 ms on the slow line and 100 ms without network delay,
+  for every framework, because each new tab runs the framework of the module again. The ways
+  within one page below then happen only inside one task tab.
+
+A Vue cockpit and an Angular cockpit are still open.
 
 The first form of a module, opened directly with an empty cache:
 
@@ -713,8 +744,8 @@ What the numbers show:
   the time running the framework and drawing, not fetching. On a slow line the HTTP cache saves
   most of the time: one request of 0.2 KB for the manifest, every other file from the cache.
 - Compression matters on a slow line. gzip sends a third of the bytes, and the first form shows
-  about 15 to 30 percent sooner. nginx does not compress by default, and neither does the image of
-  the blueprints.
+  about 15 to 30 percent sooner. nginx does not compress by default. The nginx image of the
+  blueprints switches gzip on.
 - Round trips add up. The first form waits for about six requests one after the other: the
   manifest, the data entry, its chunk, the visual entry, the framework chunk and the request of the
   form. On a line with 40 ms round trip, that is a quarter of a second before the size counts.
@@ -734,6 +765,10 @@ a loader drops everything it holds, and then:
   the framework chunk a new file name as well, although React did not change.
 - The old build stays in memory until the page is reloaded: 0.15 MB for Vue, 0.2 MB for Angular,
   0.65 MB for React.
+- Later builds of the blueprints turned this around. The React blueprint keeps the name of its
+  framework chunk and fetched 3 KB. The Angular blueprint fetched its framework chunk again, 52 KB
+  with gzip: the chunk imports helpers from `main-<hash>.js`, and that file gets a new name with
+  every build. So check every build, as the table below says.
 
 What to use for which case:
 
@@ -765,7 +800,11 @@ What a web component does:
   page of a case, `workflow`; for every web component, `language` and `currentUser`. The values are
   the plain data of the GUI API, see [types.md](types.md#what-a-part-gets).
 - It renders again when the host sets a property again. The host does that when the update stream
-  says the user task or the case changed.
+  says the user task or the case changed, and when the user chooses another language. Then the host
+  sets the new `language` on every web component it has drawn and not removed yet: the areas of a
+  page, the buttons of the header and an open dialog. A part drawn later starts with the new
+  language. So the host keeps its own properties changeable and knows the parts it has drawn. A
+  host that takes `language` once, when it is created, leaves every part in the first language.
 - It asks the cockpit for anything through the [event protocol](#the-event-protocol).
 - It frees its framework's resources in `disconnectedCallback`.
 
@@ -1200,6 +1239,11 @@ The minimum set, matching the functions in [types.md](types.md#bcusertask-and-bc
 | `cockpit.openDialog`          | `element`, `entry`, `data`                                                | what the dialog closed with                    |
 | `cockpit.closeDialog`         | `result`                                                                  | nothing; answered before the dialog is removed |
 
+`workflow.getUserTasks` calls `POST /workflow/{workflowId}/usertasks`. Its
+`limitListAccordingToCurrentUsersPermissions` is the query parameter `llatcup`, see
+[gui-api.md](gui-api.md#the-primary-filter-which-rows-come-at-all). Its `activeOnly` is the `mode`
+of the body: `OpenTasksWithFollowUp` for `true`, so every open task comes, and `All` for `false`.
+
 The four claim and assign actions resolve once the server has accepted the change. The server
 answers them without the changed user task. The new state reaches the part when the host sets the
 `userTask` property again, after the update stream or after the host read the task again.
@@ -1236,6 +1280,17 @@ crosswise, for example a Vue page with cells from a React and an Angular module.
 the memory, how fast cells are drawn, how fast they react to the user, how many cells a list can
 hold, and how long loading takes. Its result would decide whether cells may relax the rule [Nothing
 is shared](#nothing-is-shared). Every other part keeps the rule.
+
+A first probe tried the first direction in a React cockpit with MUI: the real list with its window
+of loaded rows, 30,000 rows, and cells of a React, a Vue and an Angular module, and Vue and Angular
+side by side. Each module exported `mount`, `update` and `unmount` for a cell. React made one root
+per cell, Vue one `render` per cell, Angular one zoneless application per module and one
+`createComponent` per cell. The cockpit gave each cell a shadow root. Every pair worked. At most 18
+cells existed at once, so 32,000 mounts left 1 to 2 MB more heap than the list without the column.
+No frame took over 50 ms while the wheel scrolled, and a click showed within 12 ms, or 29 ms with
+Angular, which draws in a task of its own scheduler. A cell keeps no state: it is unmounted when its
+row leaves the drawn rows and at a new build. The comparison with Module Federation and with other
+frameworks of the cockpit is still open, so the rule above stays.
 
 Until then, cells are drawn by the cockpit from the column types, see
 [behaviour.md](behaviour.md#the-columns-a-workflow-module-brings).

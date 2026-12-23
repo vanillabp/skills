@@ -49,6 +49,13 @@ Business Cockpit blueprints use. Use it in the same way. It is a dev dependency 
 build needs Node 24 or newer (`"engines": { "node": ">=24" }`) and nothing else: no Java, and no
 download while it runs.
 
+The generator calls the compiler API of the npm package `typescript`. TypeScript 7 no longer has
+this API, and with it the generator stops at once with
+`Cannot read properties of undefined (reading 'AnyKeyword')`. Its peer range still allows 7. So
+pin `typescript` to 6.0 (for example `6.0.3`) in every workspace that runs the generator. Then
+look that `node_modules/typescript` at the root is 6.0 as well, because the generator takes the
+copy npm put at the root.
+
 `openapi-ts.config.mjs` holds the options, with one job per OpenAPI file. The plugins and their
 options are those of the blueprints:
 
@@ -197,19 +204,21 @@ What follows for the start of the user interface:
 1. `GET /gui/api/v1/app/info` fetches the title, the version and the build time of the
    application. It needs no user, so the frame can stand before anybody is logged in.
 2. `GET /gui/api/v1/app/current-user` returns the user who is logged in, with their groups. If
-   nobody is logged in, the runnable cockpit answers 401. The OpenAPI file promises 200 with no
-   body instead, and the request that logs in gets exactly that (see below). So take both as "not
-   logged in": a 401 and a 200 with an empty body. Then send the browser to the login of the
-   backend (`Q-LOGIN`). The generated client has this call in the class
+   nobody is logged in, the answer is 401. The OpenAPI file in the release 1.0.0 promises 200
+   without a body here; that is wrong, and the releases after 1.0.0 correct it. The user interface
+   takes both answers as "not logged in", a 401 and a 200 without a body: one request still gets the
+   second one (see below), and cockpit 0.4.x answered it to everybody without a login. Then send the
+   browser to the login of the backend (`Q-LOGIN`). The generated client has this call in the class
    `OfficialCurrentUserApi`, from the tag `officialCurrentUser`.
 3. Only then is the first list worth loading.
 
 The groups come from this answer and not from the JWT. A token may carry few groups or none, see
 [behaviour.md](behaviour.md#who-sees-what).
 
-`current-user` answers 200 without a body in one case: the request that logs in is
-authenticated, but only its answer carries the cookie. The cockpit reads the user from the cookie,
-so exactly this request has no user yet, and the client asks again with the cookie.
+`current-user` answers 200 without a body in one case only: to a request that logs in itself, for
+example with HTTP basic. It is authenticated, but only its answer carries the cookie. The cockpit
+reads the user from the cookie, so exactly this request has no user yet, and the client asks again
+with the cookie.
 
 `/logout` deletes the cookie. With a login form it sends the browser to the start page. With an
 OIDC login and `Q-LOGOUT` `provider` it ends the session at the provider as well, and the provider
@@ -265,6 +274,11 @@ base path with a filter on `assignee.id`. The base path `current-user` returns w
 own: the tasks assigned to the user and the tasks that name the user as a candidate. A filter on
 the assignee would drop the second kind, and the list and its count would no longer agree with
 the server (`NAV-037`).
+
+The generated client knows only the first server of the file, `/gui/api/v1`. For another base path,
+create a second client with `createClient(createConfig({ baseUrl }))` from the `client` folder of
+the generated code, with the base path of the configuration plus `/current-user`, and the same
+interceptors as the first one. Then pass it to the API class: `new OfficialTasklistApi({ client })`.
 
 The endpoints, all relative to the base path:
 
@@ -820,10 +834,12 @@ First it builds the address, and that follows one rule:
 
 - A value that starts with `http://` or `https://` is a whole address. Use it as it is.
 - Every other value is a path of the workflow module. Put `/wm/<workflowModuleId>/` in front of it,
-  because the cockpit serves the module there.
+  because the cockpit serves the module there. A path that starts with a slash keeps only one, so
+  `/review/7` becomes `/wm/<workflowModuleId>/review/7`.
 
 Then `uiUriType` decides what happens with the address. `EXTERNAL` opens it in a window or tab of
-its own. `ES_MODULES` reads the module's manifest from it and loads its parts with `import()`. The
+its own. `ES_MODULES` loads the module's parts with `import()`, always through the manifest at
+`/wm/<workflowModuleId>/bc-manifest.json`, whatever form the address has. The
 address alone never decides this, see
 [module-loading.md](module-loading.md#which-data-finds-the-part). `workflowModuleUri` is the path
 to the module itself, without a file. It serves the requests of a form to its own backend.

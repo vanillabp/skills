@@ -18,6 +18,15 @@ backend: the address of your cockpit and the user of `Q-BPMS-API-USER` go below
 `vanillabp.cockpit.rest` in its `application.yaml`, and the address of your cockpit into
 `<module>.cockpit.base-url`.
 
+The three applications all listen on port 8080 and all bring the workflow module `loan-approval`.
+A cockpit keeps one address per module id, so they cannot run side by side. Start one, check what
+it shows, stop it, then start the next. Give it a free port with `--server.port`, and tell the
+cockpit the new address with
+`--vanillabp.workflow-modules.loan-approval.cockpit.workflow-module-uri=http://localhost:<port>/loan-approval`.
+Each application keeps its loans in an in-memory database. The cockpit keeps the user tasks and
+cases of an earlier run, but the application no longer knows them. So a test looks for the rows
+of the loan it started in this run, by the id the start address answers.
+
 The blueprints are built against the releases of VanillaBP, `2.0.1`, and of the Business Cockpit,
 `1.0.0`, the version which
 [What needs a newer cockpit](rough-edges.md#what-needs-a-newer-cockpit) names. Both come
@@ -52,6 +61,18 @@ the same names, and adds what only this user interface knows, such as its `ui-ur
 loads in every generated cockpit. A blueprint that offers a `Header` or
 areas your cockpit does not have still loads, only without that part. One of the blueprints shows
 user tasks, one shows a workflow details page, and one shows an extension of the header.
+
+The specs of the UI repository that test the parts of the modules run against the running cockpit
+as well: module loading, the extension points and the columns of the modules. Give the fixtures of
+the end-to-end tests a switch, for example `BC_COCKPIT_URL`, that changes four things. The user logs
+in at the identity provider instead of the simulator. The reports carry the BPMS API user. The test
+modules register with the address of a small server of their built files, because the cockpit
+forwards `/wm/<id>/` to that address. A test removes a module by registering it again with a group
+nobody has, because the BPMS API cannot remove one. Two things differ from the simulator. A running
+cockpit keeps its rows, so a run starts by emptying the user tasks and cases in its MongoDB. And the
+update stream reports a new task a moment after the list loaded, so the list reads its rows again
+while the test looks at them. A test that waits for a request must wait until the browser asked
+for it, never only for a state of the page.
 
 The blueprints hold what fits most organisations. The extension points and areas your interview
 chose fit this one cockpit and may not be in any blueprint. The end-to-end tests of the UI

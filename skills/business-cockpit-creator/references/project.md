@@ -903,12 +903,28 @@ interface.
 
 The simulator (1 and 3) stands in for the cockpit backend. It does not copy the whole behaviour of
 the cockpit. It answers what the tests need, and it keeps its data in memory only, like the dev
-shell simulator:
+shell simulator.
+
+The browser of a test opens the address of the simulator, never the one of the dev server, as a
+developer opens the backend and not the dev server, see
+[Developing against the backend](#developing-against-the-backend). The simulator answers its own
+paths and passes every other path to the dev server of `packages/ui`. So the user interface and
+the GUI API share one origin, the login cookie travels along, and the user interface runs with
+its default base path. The simulator answers:
 
 - The GUI API under `/gui/api/v1`, with the update stream. It sends the events of the stream when
   a test changes its data. The user interface reads the base path of the GUI API from its
   configuration, see [gui-api.md](gui-api.md#the-base-path-is-configuration), so it runs against
   this path as well as against any other.
+- The login and the logout of the backend, with the paths of `Q-LOGIN`. The login path shows a
+  page with one button per test user, which sets the login cookie and sends the browser back to
+  the address it asked for. `/logout` deletes the cookie and sends the browser to the start page,
+  as the provider does after its end of session. With `Q-HOSTING` `embedded` or `behind`, a page
+  without the login cookie gets a redirect to the login path before any file of the user
+  interface, and a request that does not ask for `text/html` gets 401, as in the backend. The
+  address is kept, so the login ends on the same page (`AUTH-009`, `AUTH-010`, `AUTH-007`). Without
+  a login, `GET /gui/api/v1/app/current-user` answers 401, as the backend does. An answer without a
+  body, such as the one to giving a task back, carries `Content-Length: 0`, as the cockpit's does.
 - The BPMS API under `/bpms/api/v1_1`, so a test can set up its data the way a workflow module
   does: register a module, report a case or a user task, then read the list. Every test, also a
   test of a dev shell, sets up its data through these calls over HTTP, never through a function of
@@ -916,10 +932,17 @@ shell simulator:
   against `apis/bpms-api/openapi/v1_1.yaml` of `business-cockpit` at `Q-COCKPIT-VERSION`: it keeps
   a user task by its `userTaskId` and a case by its `workflowId`, it takes `id` as the id of the
   event, and it answers 400 to a report that misses a required field, for example `userTaskId`,
-  `id` or `title`. A simulator that accepts more than the cockpit lets a wrong setup script pass,
+  `id` or `title`. The file is not complete there: cockpit 1.0.0 also refuses a registration of a
+  module without `uri` (`POST /bpms/api/v1_1/workflow-module/{id}`) with 400, although the file
+  marks only `id` as required. So the simulator requires `uri` as well, and the contract test
+  checks it. A simulator that accepts more than the cockpit lets a wrong setup script pass,
   and the same script fails against the backend. A contract test of the simulator proves it: for
   every operation of the BPMS API file it sends one valid request and one without a required
-  field, and expects the status codes the file names (`PKG-070`).
+  field, and expects the status codes the file names (`PKG-070`). No released jar holds
+  `v1_1.yaml`: the artifact `bpms-api` ends at 0.4.5 on Maven Central. So
+  `scripts/fetch-openapi.mjs` loads it as the raw file at the release tag,
+  `https://raw.githubusercontent.com/vanillabp/business-cockpit/<version>/apis/bpms-api/openapi/v1_1.yaml`,
+  next to the two files from the jars. It sends no token there.
 - For the dev shells, the official GUI API below `/official-api/gui/api/v1` and the choice of a
   user below `/dev-shell/user/**`, the same calls the dev shell simulator of VanillaBP answers, see
   [dev-shell.md](dev-shell.md#the-dev-shell-simulator). This includes
@@ -927,7 +950,10 @@ shell simulator:
   user sees. As in the cockpit, a module which registered groups (`accessibleToGroups` in the body of
   `POST /bpms/api/v1_1/workflow-module/{id}`) is listed only for a user in one
   of them, and a module without groups, or with an empty list, for nobody. The start page of the dev shell needs it
-  (`DS-024`). Each simulated system has a prefix of its
+  (`DS-024`). Without a chosen user,
+  `GET /official-api/gui/api/v1/app/current-user` answers 401, as the cockpit does. The
+  simulator of VanillaBP does the same in the releases after 1.0.0, see
+  [dev-shell.md](dev-shell.md#the-dev-shell-simulator). Each simulated system has a prefix of its
   own, and below it is the path of the original.
 - Every path of the GUI API that the user interface, the module host, the three test modules and
   the blueprints call, below `/gui/api/v1` and below `/official-api/gui/api/v1`. The blueprints
@@ -938,9 +964,15 @@ shell simulator:
   group, who sees no module that names groups, and the users of each blueprint application of
   [How you know it is done](../SKILL.md#how-you-know-it-is-done), with the ids and groups of its
   `docker/dev-shell-simulator.yaml`. The header button of a blueprint, for example, answers only
-  to a member of the group named there. The end-to-end tests, the dev shells and
+  to a member of the group named there. Several applications name the same user id with other
+  groups, for example `jane`. All blueprints report to the one cockpit, so such a user gets the
+  groups of every application together. The end-to-end tests, the dev shells and
   `keycloak/realm.json` of the backend use the same users, see
-  [backend.md](backend.md#the-docker-composeyaml) (`PKG-071`, `BE-036`).
+  [backend.md](backend.md#the-docker-composeyaml) (`PKG-071`, `BE-036`). The simulator answers a
+  person with the `display` and `displayShort` the user directory of the backend gives. With the
+  Keycloak directory of the cockpit, `displayShort` of Jane Doe is `Doe, J.`, not `Jane`. In the
+  same way, `GET /app/info` answers the titles of the backend's `application.yaml`. Otherwise a test
+  that names a person or the title passes against the simulator only.
 - The built parts of the three test modules, below `/wm/react-module/`, `/wm/vue-module/` and
   `/wm/angular-module/`, the way the cockpit forwards to a module. Like the cockpit, it serves
   them only to a request with the login cookie (`EXT-061`).
@@ -968,9 +1000,9 @@ one in Vue and one in Angular, against the module kit of the repository. These t
 fixed, whatever `Q-MODULE-FRAMEWORKS` says: the cockpit has to load modules of every framework, so
 its tests need all three. Each module takes the newest release of its framework, the one npm tags
 `latest` (`npm view react dist-tags`), not the version of `Q-FRAMEWORK` or `Q-MODULE-FRAMEWORKS`.
-This holds for the test module in the framework of the cockpit as well. With Angular 20 as
-`Q-FRAMEWORK`, the cockpit stays on Angular 20, and the Angular test module takes the newest
-Angular release. The two answers do not contradict each other: `Q-FRAMEWORK` sets the version of
+This holds for the test module in the framework of the cockpit as well. With Vue 3.5 as
+`Q-FRAMEWORK`, the cockpit stays on Vue 3.5 when a newer Vue comes, and the Vue test module takes
+the newest Vue release. The two answers do not contradict each other: `Q-FRAMEWORK` sets the version of
 the cockpit, and the test module proves that a module on the newest release loads in it. Each test
 module is a workspace with exact versions of its own, so npm installs both releases side by side,
 the other one in the `node_modules` of the test module.
@@ -987,6 +1019,13 @@ they cover every extension point the interview chose: `Header`, `Pages`, the are
 parts fit this one cockpit and are often not part of the blueprints, because the blueprints hold
 what fits most organisations. So the end-to-end tests of this repository test them, not the
 blueprints.
+
+Each dev shell runs only the test module of its own framework, see
+[The dev shell libraries](#the-dev-shell-libraries). So each test module on its own needs what the
+tests of its dev shell try: a page with at least two areas whose parts send each other a message,
+a dialog it opens, a toast it asks for, a header button, and a case page that asks for the user
+tasks of its case. A test module may bring such a part for a process of its own, so the parts the
+cockpit tests use stay as they are.
 
 ## The types library
 
@@ -1093,6 +1132,24 @@ publishes it again.
 The tests of the Angular dev shell start a small Angular application with the dev shell in it. Build
 that application ahead of time with the Angular CLI (`ng build`) as well, like the Angular test
 module, not JIT and not with esbuild (`PKG-065`).
+
+The test application of each dev shell runs the test module of its framework from
+`e2e/modules`, imported from its source files, so the tests of a dev shell and the tests of the
+cockpit see the same parts.
+
+The Angular dev shell needs Angular 22 or newer, with `^22.0.0` as its peer range. Older versions
+do not write the styles of a component into the shadow root of the part, so a part would look
+different in the dev shell than in the cockpit, see
+[rough-edges.md](rough-edges.md#angular-in-a-shadow-root). Angular 22 needs TypeScript 6.0. That
+version wants two things from every package: an explicit `rootDir` in its `tsconfig.json`, and a
+declaration for a stylesheet the code only imports, `declare module '*.css';` in a `css.d.ts`.
+
+The Angular test module takes the newest Angular release, and that may be newer than the Angular of
+the dev shell. Two versions of Angular in one page do not work: a component compiled against the
+one cannot be created by the other. When the two versions differ, the test application maps
+`@angular/*` to the Angular of the dev shell package with `paths` in its `tsconfig.json`, and turns
+off `prebundle` of `ng serve`, so the dev server does not bundle a second Angular for the dev shell
+package. With the same version, npm installs one Angular and the test application needs no `paths`.
 
 Two choices of the dev shells are fixed, so they are no question:
 
