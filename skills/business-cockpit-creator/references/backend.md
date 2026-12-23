@@ -96,7 +96,8 @@ artifacts. So the parent imports two BOMs in its `dependencyManagement`. The fir
 version of `spring-boot-dependencies` in the root `pom.xml` of the `business-cockpit` repository at
 the tag of `Q-COCKPIT-VERSION`, in the property `spring-boot.version`. The second is the cockpit's
 BOM, `io.vanillabp.businesscockpit:business-cockpit-bom`, with the version of `Q-COCKPIT-VERSION`
-in the property `business-cockpit.version`:
+in the property `business-cockpit.version`. A newer Spring Boot needs a third BOM, see
+[A newer Spring Boot](#a-newer-spring-boot).
 
 ```xml
 <dependency>
@@ -117,8 +118,8 @@ in the property `business-cockpit.version`:
 
 The cockpit's BOM brings `io.vanillabp:vanillabp-bom`, `mongodb-changesets` and the cockpit's own
 artifacts, among them `business-cockpit` and `bpms-protobuf-api`. It imports no BOM of Spring. So
-the modules name all of them and the Spring Boot starters without a version. Do not import
-`spring-cloud-dependencies`: the library's proxy under `/wm/` is
+the modules name all of them and the Spring Boot starters without a version. With the Spring Boot
+of the cockpit, do not import `spring-cloud-dependencies`: the library's proxy under `/wm/` is
 `spring-cloud-starter-gateway-server-webmvc`, and the library brings it in the version it is built
 with. Neither the BOM nor the library brings OpenFeign or OkHttp. An application that uses them for
 clients of its own names them, with their versions, in its own POM.
@@ -139,6 +140,30 @@ from the snapshot repository of Maven Central
 (`https://central.sonatype.com/repository/maven-snapshots/`), and the parent names that
 repository only for as long as `Q-COCKPIT-VERSION` is a snapshot. Propose a release version in
 `Q-COCKPIT-VERSION`.
+
+### A newer Spring Boot
+
+The backend may take a newer Spring Boot than the one the cockpit is built with. Then Spring Cloud
+has to move too. The proxy of the library is the gateway of Spring Cloud, and Spring Cloud checks
+the version of Spring Boot at the start. Cockpit 1.0.0 is built with Spring Boot 4.1.3 and brings
+the train 2025.1, which accepts Spring Boot 4.0 and 4.1 only. On Spring Boot 4.2 the start ends
+with `CompatibilityNotMetException`. So the parent imports `spring-cloud-dependencies` as well,
+directly after `spring-boot-dependencies`, in the train built for that Spring Boot. For 4.2 that is
+2026.0:
+
+```xml
+<dependency>
+  <groupId>org.springframework.cloud</groupId>
+  <artifactId>spring-cloud-dependencies</artifactId>
+  <version>${spring-cloud.version}</version>
+  <type>pom</type>
+  <scope>import</scope>
+</dependency>
+```
+
+With Gradle, `org.springframework.cloud:spring-cloud-dependencies` comes in as one more
+`platform(...)`. The two versions move together with every minor version of Spring Boot. Cockpit
+1.0.0 was tried with Spring Boot 4.2.1 and Spring Cloud 2026.0.1, with Maven only.
 
 ## With Gradle
 
