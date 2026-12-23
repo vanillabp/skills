@@ -184,21 +184,19 @@ without them, and they reach the cockpit. Measured with Angular 22.2, with the d
 and with `ViewEncapsulation.ShadowDom`, also with several web components at once, after one was
 removed and after one was moved.
 
-Angular 20 does not do this. It writes the styles of every component into the `<head>`, wherever
-the host element is, so a component in a shadow root shows without its styles. Code on Angular 20
-that draws into shadow roots, for example a dev shell that stays on the Angular of
-`Q-MODULE-FRAMEWORKS` while the module takes a newer one, does the step itself. It starts an
-Angular application of its own for the parts, takes its `ɵSharedStylesHost` from
-`@angular/platform-browser`, calls `removeHost(document.head)` before the first component, and
-`addHost(shadowRoot)` before it creates a component in that shadow root. The application must be
-one of its own: the host writes every style it knows into every shadow root, so the styles of the
-dev shell and of its design library would reach the parts as well.
+This holds from Angular 22 on. Angular 20 and 21 write the styles of every component into the
+`<head>`, wherever the host element is, so a component in a shadow root shows without its styles,
+and the styles reach the cockpit. So take Angular 22 or newer for a module, and always for the
+Angular dev shell. A module that has to stay on an older version gives its components no styles and
+writes its style into each shadow root itself, as described below.
 
 One component created outside the page is enough to break this for the whole module. Angular
 remembers every place it has written styles to, and writes each style it uses into all of them. A
 component created through a `ViewContainerRef`, for example with `NgComponentOutlet`, gets a new
 host element which is not in the page yet, so from then on every style of the module goes into the
-`<head>` as well. The children of a template are not affected. A module which creates components
+`<head>` as well. The children of a template are not affected. An application remembers only its own
+places. So the Angular dev shell draws the parts with an application of their own, or the parts
+would get the styles of the dev shell and of its design library. A module which creates components
 that way gives its components no styles. It writes its style into each shadow root itself, in a
 `<style>` element in front of the component, as the Angular blueprint
 `cockpit-user-task-frontend-angular` does. A browser test which counts the `<style>` elements of the
@@ -207,9 +205,8 @@ page finds such a leak.
 `@angular/elements` does not fit the event protocol. It defines a web component class of its own,
 so the module would have to build the protocol a second time: the functions in the properties, the
 end of all subscriptions and the `DISCONNECTED` answers when the web component leaves the page.
-Use `defineBcElement` instead, start one Angular application per module with `createApplication`
-and `provideZonelessChangeDetection()`, and create the component in the shadow root with
-`createComponent` and `hostElement`. Hand it all properties of the cockpit as one input, for
+Use `defineBcElement` instead, start one Angular application per module with `createApplication`,
+and create the component in the shadow root with `createComponent` and `hostElement`. Hand it all properties of the cockpit as one input, for
 example `props`. Call `detectChanges()` once after the first `setInput`, so the component draws
 completely at once and shows no empty text. After that, signals and the events of the template tell
 Angular when to draw again.

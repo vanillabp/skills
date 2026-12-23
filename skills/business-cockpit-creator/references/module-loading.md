@@ -658,12 +658,11 @@ runs in the same `window`, with the same `customElements` registry and the same 
 a module does not put anything on `window` that another part reads, registers no global CSS, and
 loads no polyfill that changes a global API.
 
-The most common of these polyfills is `zone.js`, and so Angular modules run zoneless, with
-`provideZonelessChangeDetection()`. `zone.js` patches timers, promises and events of the whole
-page. Two Angular modules with `zone.js` patch them twice, and the second copy fails or slows every
-part down. An Angular cockpit runs zoneless as well. Zoneless change detection is stable since
-Angular 20.2. A form that relies on `zone.js` to notice changes uses signals instead, or calls
-`markForCheck()`.
+The most common of these polyfills is `zone.js`, and so Angular modules run zoneless. `zone.js`
+patches timers, promises and events of the whole page. Two Angular modules with `zone.js` patch them
+twice, and the second copy fails or slows every part down. An Angular cockpit runs zoneless as well.
+Since Angular 21 this is the default. Only an older version needs `provideZonelessChangeDetection()`.
+A form that relies on `zone.js` to notice changes uses signals instead, or calls `markForCheck()`.
 
 An Angular cockpit which keeps `zone.js` still loads zoneless modules. This was measured with
 Angular 22.2 and `zone.js` 0.16, with two Angular modules side by side in one page. `zone.js` runs

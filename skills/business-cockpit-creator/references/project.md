@@ -997,9 +997,9 @@ one in Vue and one in Angular, against the module kit of the repository. These t
 fixed, whatever `Q-MODULE-FRAMEWORKS` says: the cockpit has to load modules of every framework, so
 its tests need all three. Each module takes the newest release of its framework, the one npm tags
 `latest` (`npm view react dist-tags`), not the version of `Q-FRAMEWORK` or `Q-MODULE-FRAMEWORKS`.
-This holds for the test module in the framework of the cockpit as well. With Angular 20 as
-`Q-FRAMEWORK`, the cockpit stays on Angular 20, and the Angular test module takes the newest
-Angular release. The two answers do not contradict each other: `Q-FRAMEWORK` sets the version of
+This holds for the test module in the framework of the cockpit as well. With Vue 3.5 as
+`Q-FRAMEWORK`, the cockpit stays on Vue 3.5 when a newer Vue comes, and the Vue test module takes
+the newest Vue release. The two answers do not contradict each other: `Q-FRAMEWORK` sets the version of
 the cockpit, and the test module proves that a module on the newest release loads in it. Each test
 module is a workspace with exact versions of its own, so npm installs both releases side by side,
 the other one in the `node_modules` of the test module.
@@ -1132,12 +1132,21 @@ module, not JIT and not with esbuild (`PKG-065`).
 
 The test application of each dev shell runs the test module of its framework from
 `e2e/modules`, imported from its source files, so the tests of a dev shell and the tests of the
-cockpit see the same parts. The Angular test module takes the newest Angular release, and the
-Angular dev shell the version of `Q-MODULE-FRAMEWORKS`. Two versions of Angular in one page do not
-work: a component compiled against the one cannot be created by the other. So the test
-application maps `@angular/*` to the Angular of the dev shell package with `paths` in its
-`tsconfig.json`, and turns off `prebundle` of `ng serve`, so the dev server does not bundle a
-second Angular for the dev shell package.
+cockpit see the same parts.
+
+The Angular dev shell needs Angular 22 or newer, with `^22.0.0` as its peer range. Older versions
+do not write the styles of a component into the shadow root of the part, so a part would look
+different in the dev shell than in the cockpit, see
+[rough-edges.md](rough-edges.md#angular-in-a-shadow-root). Angular 22 needs TypeScript 6.0. That
+version wants two things from every package: an explicit `rootDir` in its `tsconfig.json`, and a
+declaration for a stylesheet the code only imports, `declare module '*.css';` in a `css.d.ts`.
+
+The Angular test module takes the newest Angular release, and that may be newer than the Angular of
+the dev shell. Two versions of Angular in one page do not work: a component compiled against the
+one cannot be created by the other. When the two versions differ, the test application maps
+`@angular/*` to the Angular of the dev shell package with `paths` in its `tsconfig.json`, and turns
+off `prebundle` of `ng serve`, so the dev server does not bundle a second Angular for the dev shell
+package. With the same version, npm installs one Angular and the test application needs no `paths`.
 
 Two choices of the dev shells are fixed, so they are no question:
 
