@@ -370,9 +370,10 @@ http
 
 Keep the anonymous login of Spring Security on, although the chain of `container` turns it off.
 Without it a request without a login has no authentication at all. Then the library's `UserContext`
-throws, and `GET /gui/api/v1/app/current-user` answers 401 instead of 200 without a body, which the
-user interface and the OpenAPI file expect. `anyRequest().authenticated()` still refuses an
-anonymous request.
+throws, and `GET /gui/api/v1/app/current-user` answers 401, although the OpenAPI file promises 200
+without a body. The user interface takes both answers as "not logged in", see
+[gui-api.md](gui-api.md#protection-and-login), but the backend keeps to the file.
+`anyRequest().authenticated()` still refuses an anonymous request.
 
 The cockpit's token names the user but carries no groups. The groups come from the user directory
 on every request, see [The user directory](#the-user-directory). So do not write a
@@ -584,7 +585,10 @@ the login lives in the cookie of the cockpit only.
 
 The cockpit proves this login with `ALoginWithAFormTest` in the module `container` of
 [vanillabp/business-cockpit](https://github.com/vanillabp/business-cockpit/blob/main/container/src/test/java/io/vanillabp/derived/cockpit/ALoginWithAFormTest.java).
-Build the chain as that test does:
+Build the chain as that test does, with two differences. The test turns the anonymous login off and
+has no rule for the dispatcher types. The chain here keeps the anonymous login on and starts with
+that rule, like the chain with `oauth2Login` above and for the same reasons. These two points are
+tried with `oauth2Login` only:
 
 ```java
 @Bean
@@ -602,8 +606,10 @@ public SecurityFilterChain guiHttpSecurity(
     return http
         .csrf(AbstractHttpConfigurer::disable)
         .cors(AbstractHttpConfigurer::disable)
-        .anonymous(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(requests -> requests
+            // a later dispatch of a request that was checked already, see "When a browser goes away"
+            .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+            .permitAll()
             .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
                 staticRequestMatcher)
             .permitAll()

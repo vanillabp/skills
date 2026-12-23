@@ -204,19 +204,20 @@ What follows for the start of the user interface:
 1. `GET /gui/api/v1/app/info` fetches the title, the version and the build time of the
    application. It needs no user, so the frame can stand before anybody is logged in.
 2. `GET /gui/api/v1/app/current-user` returns the user who is logged in, with their groups. If
-   nobody is logged in, the runnable cockpit answers 401. The OpenAPI file promises 200 with no
-   body instead, and the request that logs in gets exactly that (see below). So take both as "not
-   logged in": a 401 and a 200 with an empty body. Then send the browser to the login of the
-   backend (`Q-LOGIN`). The generated client has this call in the class
-   `OfficialCurrentUserApi`, from the tag `officialCurrentUser`.
+   nobody is logged in, the answer depends on the security chain of the backend. The OpenAPI file
+   promises 200 with no body. A backend the skill creates answers that, because its chain keeps the
+   anonymous login of Spring Security on, see [backend.md](backend.md#the-login). The runnable
+   cockpit turns it off and answers 401. So take both as "not logged in": a 401 and a 200 with an
+   empty body. Then send the browser to the login of the backend (`Q-LOGIN`). The generated client
+   has this call in the class `OfficialCurrentUserApi`, from the tag `officialCurrentUser`.
 3. Only then is the first list worth loading.
 
 The groups come from this answer and not from the JWT. A token may carry few groups or none, see
 [behaviour.md](behaviour.md#who-sees-what).
 
-`current-user` answers 200 without a body in one case: the request that logs in is
-authenticated, but only its answer carries the cookie. The cockpit reads the user from the cookie,
-so exactly this request has no user yet, and the client asks again with the cookie.
+With every chain, `current-user` answers 200 without a body in one more case: the request that logs
+in is authenticated, but only its answer carries the cookie. The cockpit reads the user from the
+cookie, so exactly this request has no user yet, and the client asks again with the cookie.
 
 `/logout` deletes the cookie. With a login form it sends the browser to the start page. With an
 OIDC login and `Q-LOGOUT` `provider` it ends the session at the provider as well, and the provider
