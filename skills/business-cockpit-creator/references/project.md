@@ -939,7 +939,7 @@ its default base path. The simulator answers:
   and the same script fails against the backend. A contract test of the simulator proves it: for
   every operation of the BPMS API file it sends one valid request and one without a required
   field, and expects the status codes the file names (`PKG-070`). No released jar holds
-  `v1_1.yaml`: the artifact `bpms-api` on Maven Central is a pom only. So
+  `v1_1.yaml`: the artifact `bpms-api` ends at 0.4.5 on Maven Central. So
   `scripts/fetch-openapi.mjs` loads it as the raw file at the release tag,
   `https://raw.githubusercontent.com/vanillabp/business-cockpit/<version>/apis/bpms-api/openapi/v1_1.yaml`,
   next to the two files from the jars. It sends no token there.
