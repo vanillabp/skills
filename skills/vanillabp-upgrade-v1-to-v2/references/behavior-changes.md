@@ -218,6 +218,28 @@ annotate one attribute, you are in charge. So read
 [the sharing rules](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)
 before you annotate. Annotating a single attribute also decides what happens to all the others.
 
+## Events which send a message
+
+In version 1 a `@WorkflowTask` method could serve a message throw event and a message end event, like
+a service task. On Camunda 7 the event names the method in `camunda:expression` or
+`camunda:delegateExpression` at its message event definition. On Camunda 8 it has a
+`zeebe:taskDefinition`.
+
+**2.0 does not read these events.** With such a method the application does not start. The message
+says that the method matches no task, and it does not name the event. Prefer 2.1 for such an
+application. If the user has to go to 2.0, draw a send task in place of the event, with the same
+expression or job type, and a plain end event behind it where it replaces an end event. On Camunda 7
+workflows which already run stop with an incident at the old event, so 2.0 is no way for them.
+
+**From 2.1 on the events work as in version 1.** An event nobody serves ends the start, as a service
+task does. The message names the event and the line to add. Ask the user what serves it:
+
+- Something of their own, such as a Spring bean in the expression or a worker outside VanillaBP: set
+  `implemented-externally: true` for the event.
+- A Camunda 8 connector: set `allow-connectors: true`, and not `implemented-externally`.
+
+An application of 2.0 needs these lines too, because 2.0 said nothing about such an event.
+
 ## Camunda 7 specifically
 
 Reading the aggregate directly is now a fallback. Version 1 answered every BPMN expression by
