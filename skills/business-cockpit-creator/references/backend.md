@@ -580,8 +580,70 @@ The user logs in with a form of the backend. Spring Security's `formLogin` takes
 replaced like the one of `oauth2Login`. The users and their passwords come from
 the user directory, see [The user directory](#the-user-directory). The login paths are `/login` and
 `/logout`. The logout handler of the template, `JwtLogoutSuccessHandler`, is enough here, because
-the login lives in the cookie of the cockpit only. This way is not proven by a test of the cockpit
-either.
+the login lives in the cookie of the cockpit only.
+
+The cockpit proves this login with `ALoginWithAFormTest` in the module `container` of
+[vanillabp/business-cockpit](https://github.com/vanillabp/business-cockpit/blob/main/container/src/test/java/io/vanillabp/derived/cockpit/ALoginWithAFormTest.java).
+Build the chain as that test does:
+
+```java
+@Bean
+@Order(99)
+public SecurityFilterChain guiHttpSecurity(
+        final HttpSecurity http,
+        final ApplicationProperties properties,
+        final JwtSecurityContextRepository jwtSecurityContextRepository,
+        final JwtMapper<? extends JwtAuthenticationToken> jwtMapper,
+        final AuthenticationManager persons) throws Exception {
+
+    final var logoutSuccess = new JwtLogoutSuccessHandler(properties.getJwt());
+    logoutSuccess.setDefaultTargetUrl("/");
+
+    return http
+        .csrf(AbstractHttpConfigurer::disable)
+        .cors(AbstractHttpConfigurer::disable)
+        .anonymous(AbstractHttpConfigurer::disable)
+        .authorizeHttpRequests(requests -> requests
+            .requestMatchers(appInfoRequestMatcher, currentUserRequestMatcher, assetsRequestMatcher,
+                staticRequestMatcher)
+            .permitAll()
+            .requestMatchers(pathPattern("/actuator/**"))
+            .denyAll()
+            .anyRequest()
+            .authenticated())
+        .authenticationManager(persons)
+        // the GUI API answers 401 instead of a redirect to the form, so a user interface
+        // notices a lost login. It comes before formLogin, so it is asked first
+        .exceptionHandling(exceptions -> exceptions
+            .defaultAuthenticationEntryPointFor(
+                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                new OrRequestMatcher(pathPattern("/gui/api/**"), workflowModulesProxyRequestMatcher)))
+        // formLogin's own securityContextRepository would be replaced by the repository of the
+        // whole chain, which keeps the login in the HTTP session. A post processor runs after that
+        .formLogin(login -> login
+            .withObjectPostProcessor(new ObjectPostProcessor<UsernamePasswordAuthenticationFilter>() {
+                @Override
+                public <O extends UsernamePasswordAuthenticationFilter> O postProcess(final O filter) {
+                    filter.setSecurityContextRepository(jwtSecurityContextRepository);
+                    return filter;
+                }
+            }))
+        .logout(logout -> logout
+            .logoutUrl("/logout")
+            .logoutSuccessHandler(logoutSuccess))
+        .addFilterAfter(new PassiveJwtSecurityFilter(properties.getJwt(), jwtMapper),
+            UsernamePasswordAuthenticationFilter.class)
+        .addFilterAfter(new JwtRenewalFilter(properties.getJwt(), jwtMapper, updatesRequestMatcher),
+            PassiveJwtSecurityFilter.class)
+        .build();
+}
+```
+
+The request matchers are the static fields of `WebSecurityConfiguration` of the library.
+`persons` checks the name and the password against the user directory; the test builds it as a
+`ProviderManager` with a `DaoAuthenticationProvider` over the users of `UserDirectoryService`.
+The 401 entry point is registered before `formLogin`, so the GUI API and `/wm/**` get a 401 and
+only the browser's other requests are sent to the form.
 
 ### The token travels in a cookie
 

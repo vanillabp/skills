@@ -5,14 +5,16 @@
 | | Version 1 | Version 2 |
 |---|---|---|
 | Java | 17 | 21 |
-| Spring Boot | 3.x, and 4.1 with the last releases | 4.1 |
+| Spring Boot | 3.x, and 4.1 or 4.2 with the last releases | 4.2 |
 | Quarkus | not supported | 3.37 |
 
-The target is Spring Boot 4.1, also when a newer one is out. Spring Boot 4.2 needs the
-dependencies of VanillaBP 2, so it is a step after the upgrade.
+The target is Spring Boot 4.2. VanillaBP 2 is built and tested against it, and it runs on Spring
+Boot 4.1 as well.
 
-An application below Spring Boot 4.1 first moves to 4.1 on VanillaBP 1. These are the last
-releases of version 1, and they support Spring Boot 4.1. Upgrade them together with Spring Boot:
+An application below Spring Boot 4.2 first moves to 4.2 on VanillaBP 1. These are the last
+releases of version 1. They were built against Spring Boot 4.1, and `spring-boot-support` and the
+Camunda 8 adapter start on 4.2 the same way. If one of them does not start on 4.2, take Spring
+Boot 4.1 for this first step. Upgrade them together with Spring Boot:
 
 | Artifact | Version |
 |---|---|

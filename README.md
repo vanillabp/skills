@@ -10,6 +10,19 @@ Skills which teach an AI coding agent how to build business process applications
 Claude Code, GitHub Copilot, VS Code, Cursor, OpenAI Codex, Gemini CLI and the other agents
 which support the standard.
 
+1. [Installing](#installing)<br>
+   Three ways to put the skills where your agent reads them.
+2. [Using them](#using-them)<br>
+   The skills load by themselves when a task matches, and some agents let you call them by name.
+3. [Where the knowledge comes from](#where-the-knowledge-comes-from)<br>
+   The repositories and wikis the skills link instead of copying them.
+4. [Contributing](#contributing)<br>
+   Where a change belongs, and how to check it before a pull request.
+5. [Noteworthy and contributors](#noteworthy-and-contributors)<br>
+   Who develops VanillaBP.
+6. [License](#license)<br>
+   The license of this repository.
+
 | Skill | What it does |
 |---|---|
 | [`vanillabp`](skills/vanillabp) | Builds a new application from a BPMN model, or adds a BPMN scenario to an existing one. It picks the matching [blueprints](https://github.com/vanillabp-blueprints) and combines them |
