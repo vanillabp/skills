@@ -120,7 +120,11 @@ The work is split over two classes, one for each direction of the cookie.
 cookie to the response of the request which authenticated by basic auth. Its `loadContext`
 reads the cookie back. The interface still requires that method, although Spring Security marks
 it deprecated. Its static `clearCookie(JwtProperties, HttpServletResponse)` overwrites the
-cookie with an expired one, and `JwtLogoutSuccessHandler` calls it.
+cookie with an expired one, and `JwtLogoutSuccessHandler` of `1.0.0` calls it. A newer cockpit
+also has `clearCookie(JwtProperties, HttpServletRequest, HttpServletResponse)` and an `addCookie`
+which takes the request as well, and its own classes call those. With them the cookie is secure
+for every request over HTTPS, even without `business-cockpit.jwt.cookie.secure`. A customization
+which writes or clears the cookie itself calls these overloads where the cockpit has them.
 
 `PassiveJwtSecurityFilter` reads it. It is a `OncePerRequestFilter` which takes `JwtProperties`
 and a `JwtMapper`, added after `BasicAuthenticationFilter`. It puts the authentication into
