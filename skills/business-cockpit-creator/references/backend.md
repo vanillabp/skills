@@ -1312,10 +1312,23 @@ The cockpit then has to build its addresses from the `X-Forwarded-*` headers of 
 redirect URI of the login and the start page after the logout. Spring Boot does that with
 `server.forward-headers-strategy`, `native` or `framework`. On Kubernetes it chooses `native` by
 itself. With `native`, Tomcat accepts these headers only from the addresses
-of `server.tomcat.remoteip.internal-proxies`, by default the private networks.
+of `server.tomcat.remoteip.internal-proxies`, by default the private networks. On Kubernetes that
+is usually every pod of the cluster, so any pod can claim a wrong host, scheme, port and client
+address.
+
+Releases of the cockpit after 1.0.0 warn about that on every start, as long as Tomcat reads these
+headers and trusts all private networks. The warning names three ways out. The best one is to set
+`server.tomcat.remoteip.internal-proxies` to the addresses of the ingress only, for example
+`10\.0\.0\.5|10\.0\.0\.6`. The second is `server.forward-headers-strategy: none`, if nobody needs
+the headers. The third is `business-cockpit.trust-forwarded-headers-of-private-networks: true`. It
+changes nothing but the warning, so use it only if something else, such as a NetworkPolicy, lets
+nobody but the ingress reach the cockpit. The wiki page
+[Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module#on-kubernetes-serverforward-headers-strategy-native)
+says what each way costs.
 
 The generated `application.yaml` does not set the strategy, because it depends on the deployment.
-The `README.md` names it as a setting of a deployment behind an ingress.
+The `README.md` names it as a setting of a deployment behind an ingress, together with
+`server.tomcat.remoteip.internal-proxies`.
 
 ### Behind an ingress: the workflow modules below `/wm/<id>/`
 
@@ -1604,7 +1617,8 @@ The `README.md` of the backend repository says:
   API user, the user of operations for the actuator, the client secret of the provider, the mail
   server,
 - for a deployment behind an ingress, see [Operations](#operations):
-  `server.forward-headers-strategy` for the addresses of the cockpit, and `spring.cloud.gateway.server.webmvc.trusted-proxies` for
+  `server.forward-headers-strategy` and `server.tomcat.remoteip.internal-proxies` for the addresses
+  of the cockpit, and `spring.cloud.gateway.server.webmvc.trusted-proxies` for
   the workflow modules below `/wm/<id>/`, with the addresses of the ingress only, the warning
   against `.*`, and a link to the wiki page
   [Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module)
