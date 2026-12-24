@@ -218,6 +218,44 @@ annotate one attribute, you are in charge. So read
 [the sharing rules](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)
 before you annotate. Annotating a single attribute also decides what happens to all the others.
 
+## Events which send a message
+
+In version 1 a `@WorkflowTask` method could serve a message throw event and a message end event, like
+a service task. On Camunda 7 the event names the method in `camunda:expression` or
+`camunda:delegateExpression` at its message event definition. On Camunda 8 it has a
+`zeebe:taskDefinition`.
+
+**2.0 does not read these events.** With such a method the application does not start. The message
+says that the method matches no task, and it does not name the event. 2.1 reads them again. So look
+at Maven Central first:
+
+- 2.1 or later is there: use it. The model and the method stay as they are.
+- It is not there yet: ask the user whether the upgrade can wait for it.
+- The user cannot wait: draw a send task in place of the event, with the same expression or task
+  definition. Where it replaces an end event, draw a plain end event behind it.
+
+The send task does not change workflows which already run. They stay on the old model:
+
+- On Camunda 7 they stop with an incident at the old event. So 2.0 is no way for an application with
+  such workflows.
+- On Camunda 8 the worker of the new send task serves the old event too. This needs the same task
+  definition, and a method which does not name the event by its id.
+
+**From 2.1 on the events work as in version 1.** If an event is a task and nobody serves it, the start
+ends, as with a service task. The message names the event and the line to add. Ask the user what serves
+it:
+
+- Something of their own, such as a Spring bean in the expression or a worker outside VanillaBP: set
+  `implemented-externally: true` for the event.
+- A Camunda 8 connector: set `allow-connectors: true`, and not `implemented-externally`.
+
+An application of 2.0 needs these lines too, because 2.0 said nothing about such an event.
+
+**Not every such event is a task.** These need no method and no line in the configuration:
+
+- Camunda 7: an event without an implementation, with `camunda:class` or with a connector.
+- Camunda 8: an event without a `zeebe:taskDefinition`, for example with `zeebe:publishMessage`.
+
 ## Camunda 7 specifically
 
 Reading the aggregate directly is now a fallback. Version 1 answered every BPMN expression by
