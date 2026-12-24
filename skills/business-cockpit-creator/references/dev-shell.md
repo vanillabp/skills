@@ -80,7 +80,11 @@ The cockpit draws a part through its module host. From the page down to the part
    root, see [rough-edges.md](rough-edges.md#angular-in-a-shadow-root).
 6. The component of the module.
 
-The dev shell builds steps 1 to 5 the same way and puts the developer's component in at step 6. It
+The dev shell builds steps 1 to 5 the same way and puts the developer's component in at step 6.
+Its own root element is part of the chain as well. The cockpit starts in a `<div>`, so the dev shell
+starts in a `<div>` too. An Angular dev shell gives its root component an attribute selector, for
+example `div[bc-dev-shell]`, because a custom element as its root would be another element in the
+chain. It
 takes the theme and the base styles from `<scope>/bc-theme`, and builds the same layout boxes. A dev shell in another framework than the cockpit's cannot import the cockpit's
 layout components, so it builds the boxes again with the same elements and the same CSS. For the host element it calls `defineBcElement` from the module kit, the same
 helper the module's visual entry uses, with the same name. Its `mount` writes the module's style
@@ -137,6 +141,13 @@ A design library sets custom properties of its own, for example Vuetify `--v-*` 
 PrimeVue. In the cockpit they reach a part as well, because custom properties pass into a shadow
 root, but a dev shell of another framework has none of them. So the test does not compare them,
 and a part must not use them: it takes its look from the theme's properties and its own style.
+
+Two differences are no fault, so the test makes them equal before it compares. The Angular CLI
+writes the stylesheet of the theme again, with other spaces and quote marks, and a custom property
+keeps its text as written: compare its value with the spaces and quote marks made equal. The
+cockpit runs the production build of a module and the dev shell compiles its source: compare a
+`<style>` in the shadow root without comments and spaces, and without the number Angular puts into
+the attributes `_ngcontent-ng-c…` and `_nghost-ng-c…`, which differs in each build.
 
 Read both with `getComputedStyle` in the page. Walk up the chain with `parentElement`, and with
 `getRootNode().host` where a shadow root ends. The test fails on the first difference and names the
@@ -243,7 +254,12 @@ name the function returns but for which no component was handed over shows a not
 so the developer sees the mistake in the shell and not first in the cockpit.
 
 The module hands the components over as one map from web component name to component, for example
-`src/visual/components-by-name.ts`. This map is for the dev shell only. No visual entry imports
+`src/visual/components-by-name.ts`. A component sits in a file of its own that exports it and
+defines nothing. The visual entry imports it from there and calls `defineBcElement`. A file that
+defines the web component as it is imported would take the name before the dev shell does, and
+the dev shell's own `defineBcElement` throws for a name that is taken. The style of the
+components sits in a file of its own as well, so the visual entries and the dev shell import the
+same text. This map is for the dev shell only. No visual entry imports
 it: each visual entry imports and defines its own components, as before. If every visual entry
 imported the one map, the bundler would put all components into one shared chunk, and the cockpit
 would load every part of the module as soon as it needs one. A user without the group of a form
@@ -265,7 +281,8 @@ Three surfaces are enough:
   data, and gets them again after every change of the user. So
   the developer sees for whom the cockpit loads the parts of their module which belong to no case,
   for example a button in the header. If the user sees no module, the start page says so instead of
-  showing an empty list.
+  showing an empty list. The module chosen decides whose user tasks and cases the drop-down and the
+  page of the columns show. The choice starts with the module id the dev shell was handed.
 - A page per part, with the id of the user task or the case in the address, for example
   `/tasks/<id>` and `/workflows/<id>`.
 - A header with a drop-down list of the user tasks or cases there are, searchable by name and with
@@ -346,8 +363,10 @@ base address. There is no file with sample data.
 That is why a dev shell shows nothing without the simulator. It is also why it is worth anything: a
 form that runs here runs against the same shape of data as in the cockpit.
 
-The functions on `BcUserTask` and `BcWorkflow` call the API directly. There is no event protocol in
-the dev shell, because the components are not wrapped. What each function does:
+The host element comes from `defineBcElement`, as in the cockpit, so a part gets its functions from
+the module kit, and the kit sends each call as a request event on the host element. The dev shell
+answers these events itself, on the host element it created, and calls the API directly. There is
+no module host in the dev shell. What the dev shell does for each function:
 
 |                 Function                 |                                                                   What the shell does                                                                    |
 |------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -429,8 +448,12 @@ groups `ADMIN` and `RISK_ASSESSMENT`.
 These users are three things at once: the entries of the user choice in the shell, the user
 directory of the simulator, and their groups become the rights in the token. The simulator does not
 resolve groups in the token on purpose. A group hierarchy is the business application's job. Only
-`GET /official-api/gui/api/v1/app/current-user` answers with the resolved groups, as the cockpit does,
-and the simulator decides with the same groups which workflow modules a user sees.
+`GET /official-api/gui/api/v1/app/current-user` answers with the resolved groups, as the cockpit does.
+The simulator decides with the same groups which workflow modules a user sees.
+
+While no user is chosen, that call answers 401, as in the cockpit. Only the simulator of the release
+1.0.0 answers 200 without a body. So the dev shell takes both answers for "no user". Any other error
+stays an error, and the dev shell reports it in the console (`DS-012`).
 
 Nobody logs in. The simulator writes the same JWT into the same cookie the cockpit uses, and switching
 the user is a `POST`. The secret for signing is in plain text in its configuration, because the point
@@ -474,8 +497,8 @@ paths as the Java simulator, and it does the same with the user:
   with the path `/` and `HttpOnly`. `---` deletes the cookie. The simulator signs the token with a
   fixed key of its own; the shape matters, not the security.
 - The official GUI API below `/official-api/gui/api/v1` reads the user from that cookie, as the
-  Java simulator does. `GET /app/current-user` answers that user with the groups, and
-  `GET /workflow-module` lists the modules by these groups (`DS-024`).
+  Java simulator does. `GET /app/current-user` answers that user with the groups, and 401 while no
+  user is chosen. `GET /workflow-module` lists the modules by these groups (`DS-024`).
 
 So a dev shell runs the same way against both simulators, and a test of the dev shell proves what
 a developer sees with the Java simulator.

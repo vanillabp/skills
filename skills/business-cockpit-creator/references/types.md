@@ -332,11 +332,20 @@ or the exact version in a release, see
 - `elementPrefix(workflowModuleId)`, which turns a module id into the prefix of its web
   components, and `createElementNames(workflowModuleId, buildId)`, which returns the functions
   `workflow`, `userTask` and `custom` that build the whole names, see
-  [module-loading.md](module-loading.md#the-names-of-the-web-components). The VanillaBP kit does
-  not have them. The cockpit's own kit adds them, and the module host uses `elementPrefix` for its
-  check,
+  [module-loading.md](module-loading.md#the-names-of-the-web-components). The VanillaBP kit has
+  them with the same names since 1.0, and the module host uses `elementPrefix` for its check,
 - the functions of the manifest and the script `bc-check-entries`, see
-  [The manifest and its check](#the-manifest-and-its-check).
+  [The manifest and its check](#the-manifest-and-its-check),
+- the subpath `<scope>/bc-module-kit/check`, the code behind `bc-check-entries` for a build script
+  that calls it from JavaScript: `checkEntries`, `parseLimit`, `importsOf`, `findFrameworkCode`,
+  `DEFAULT_LIMIT_BYTES`, `FRAMEWORK_PACKAGES` and `FRAMEWORK_MARKERS`. The VanillaBP kit has the
+  same subpath with the same names. `checkEntries(manifestPath, { limit, dataEntries, metafile })`
+  does what the script does and returns `{ problems, dataEntries }`: the list of problems, empty
+  when the check passes, and for each data entry its files and its size in bytes.
+  `findFrameworkCode(source)` returns the names of the frameworks it finds, in lower case: `react`,
+  `vue`, `angular`, `zone.js` and `lit`. `importsOf(source)` returns the imports a file names.
+  `FRAMEWORK_MARKERS` is a list of `{ framework, marker }` with these names, and
+  `FRAMEWORK_PACKAGES` writes a whole scope with a slash at its end, for example `@vue/`.
 
 The types reach a module as `.d.ts` files. The rest is runtime code, plain JavaScript without
 dependencies, which runs in the browser or, for `bc-check-entries`, in Node.js.
@@ -351,12 +360,24 @@ packages. The types library holds its names and types:
 - the types of the request and the answer, the action names as `ACTIONS` and the error codes as
   `ERROR_CODES`,
 - `DEFAULT_TIMEOUT_MS`, 30 seconds, and `ACTIONS_WITHOUT_TIMEOUT`, which holds
-  `cockpit.openDialog`.
+  `cockpit.openDialog`,
+- `HOST_PROPERTIES`, the properties the host sets on a web component: `userTask`, `workflow`,
+  `area`, `language`, `currentUser`, `workflowModule` and `data`.
+
+`ACTIONS` maps an upper case name to each action of
+[module-loading.md](module-loading.md#actions): the part before the dot and the action, split into
+words, for example `USER_TASK_CLAIM: 'userTask.claim'`, `WORKFLOW_GET_USER_TASKS:
+'workflow.getUserTasks'` and `COCKPIT_OPEN_DIALOG: 'cockpit.openDialog'`. `ERROR_CODES` maps each
+error code to itself, for example `TIMEOUT: 'TIMEOUT'`. These are the names of the VanillaBP kit, so
+a module may use `ACTIONS.USER_TASK_CLAIM` with either kit.
 
 The module kit holds the code:
 
+- `BcRequestError`, the error a request is rejected with. It extends `Error` and has `code`,
+  `action` and, for `REFUSED`, the HTTP `status`. Its constructor takes one object with these
+  fields and `message`,
 - `requestFromCockpit(element, action, args, timeoutMs?)`, which dispatches the request, waits for
-  the answer with the same `requestId` and resolves or rejects. Without `timeoutMs` it waits
+  the answer with the same `requestId` and resolves or rejects with a `BcRequestError`. Without `timeoutMs` it waits
   `DEFAULT_TIMEOUT_MS`, or for ever for an action in `ACTIONS_WITHOUT_TIMEOUT`. A `timeoutMs` of
   `0` means no timeout,
 - `rejectOpenRequests(element)`, which rejects every open request of the element with
@@ -542,6 +563,13 @@ build when
 - a data entry, together with every file it imports, is larger than the limit,
 - a data entry imports a bare name like `react`, or a file outside the folder of the manifest,
 - a data entry contains code of a framework.
+
+The VanillaBP kit ships a `bin` with the same name. Never install both kits into one npm tree, for
+example the VanillaBP kit as a dev dependency of the UI repository for a test that compares the
+two. npm then links only one of them as `bc-check-entries`, and the builds of the test modules may
+run the check of the VanillaBP kit, which knows only the four minimum data entries. A test that
+compares the kits unpacks the VanillaBP kit into a folder of its own, with `npm pack` and the exact
+version, and imports it from there.
 
 It follows static imports and dynamic imports with a fixed string. The details are in
 [module-loading.md](module-loading.md#data-entries-carry-no-framework). The limit is

@@ -384,7 +384,8 @@ The rows of the table of one module:
   for it: kind "Role", given by "Organisation".
 - For every group of the user with an entry in the hierarchy, one row per target of the entry: the
   name of the target, and the group of the entry as "Given by". The kind is "Role" if the target
-  has an entry of its own in the hierarchy, so it stands for more. Otherwise the kind is "Right".
+  has an entry of its own in the hierarchy of any module of the answer, so it stands for more.
+  Otherwise the kind is "Right". Any module counts, because the cockpit merges the hierarchies.
 - A target the identity provider also gives the user directly is not shown again as a target. It
   has its row with "Organisation" instead, in the table named further below.
 - A target that comes from two groups has two rows, one for each group. This is wanted: the user
@@ -657,7 +658,8 @@ The fixed columns behave and look different from the columns filled with a modul
   [The task in a tab of its own](#the-task-in-a-tab-of-its-own-q-own-window)), a case inside the
   application, in the same tab. It is a real `<a>` element, so "open in new tab" from the right
   mouse button works.
-- `assignee`: the short form of the person. On mouse-over of the name, the details of the person:
+- `assignee`: the short form of the person, with the fallbacks of a `person` column: `displayShort`,
+  else `email`, else `id`. On mouse-over of the name, the details of the person:
   the long form, the user id and the email address, and with `Q-AVATARS` the badge of the person
   above them, see [Pictures of persons](#pictures-of-persons). On mouse-over of the cell, a checkbox appears
   inside the cell that claims the task. It appears whether or not the details show. If the current
@@ -671,6 +673,16 @@ The fixed columns behave and look different from the columns filled with a modul
 - `createdAt`, `dueDate`, `followUpDate`, `endedAt`: the localised date if it is not today, with the
   time without seconds on mouse-over. If the date is today, the time instead of the date, with the
   date on mouse-over.
+
+A fixed column has no flags `sortable` and `filterable`, so the cockpit decides what it offers.
+Every fixed column sorts and filters by its path, see [Search, filter, sort](#search-filter-sort),
+with these exceptions:
+
+- `id` and `candidateUsers` neither sort nor filter. They are as wide as an icon and leave no room
+  for a sort mark or a filter button.
+- The date columns, `createdAt`, `dueDate`, `followUpDate` and `endedAt`, sort but offer no
+  filter. A filter is a text search, and the server stores a date as a date, so a text never
+  matches it.
 
 ### Bulk actions
 
@@ -706,6 +718,9 @@ offers its actions, see [The header while a task is open](#the-header-while-a-ta
 The background of every list is white, so the rows read well. Where the design library gives the
 page no white background, the list is frosted glass: white and partly transparent, so the
 background shows through, and blurred where the browser can, in CSS with `backdrop-filter`.
+This holds for the light look. In a dark look (`Q-THEME`) a white list would glare and hide the
+light text, so there the list takes the dark background of the theme, for example the paper colour
+of the design library.
 
 ### When a list does not load
 
@@ -1010,7 +1025,12 @@ share is cut with "..." on its own. One long value never pushes the others out.
 
 The header has the look of the state of the task, the same as its row: grey for an ended task,
 lighter text for a suspended one, see
-[How the state of a row looks](#how-the-state-of-a-row-looks).
+[How the state of a row looks](#how-the-state-of-a-row-looks). The colours of a row are made for
+the background of a list, and the header usually has a coloured bar. So for an ended task the bar
+takes the grey of an ended row and the normal colour of text. For a suspended task the bar keeps
+its colour, and its text takes the colour of text on the bar, only partly opaque, for example at
+60 %. The lighter text colour of a row would be hard to read on a coloured bar. When the page goes
+away, the header gets its normal look again.
 
 The header belongs to the cockpit, not to the workflow module.
 
@@ -1133,7 +1153,7 @@ function listByReference() {
 }
 
 function mayLoseInput(userTask, currentUser) {    // ask, and warn on closing, only then
-  return userTask.assignee === currentUser.id;
+  return !userTask.endedAt && userTask.assignee?.id === currentUser.id;   // active, and the user's
 }
 
 function tellTheList(userTaskId) {                // after the server accepted an action
@@ -1324,7 +1344,9 @@ change between the event and the answer could have changed the initiator.
 The page still reads the task again for its content, see [How it works](#how-it-works), whatever the
 initiator is.
 
-The same holds for the open page of a case, see [The page of a case](#the-page-of-a-case).
+The same holds for the open page of a case, see [The page of a case](#the-page-of-a-case). A case
+has no assignee and no candidate users. There the persons for the short name are the `initiator`
+of the case and the persons in its `accessibleToUsers`, of the case before and after the event.
 
 ## The case list
 
@@ -1591,9 +1613,10 @@ A capped list shows that it is capped:
 
 - After the last entry comes one more row, the notice: "Only the first 100,000 entries in the
   current sort order are listed. Please narrow down the list with more criteria." It spans all
-  columns and has the style of the theme for notes. It cannot be selected, and a click or a double
-  click on it opens nothing. It is not an entry in the data of the list. The list only gets a flag
-  that it is capped, and draws the row itself.
+  columns and has the colours the component library gives an information message, for example
+  the `info` colours of MUI or the `info` severity of PrimeNG. It cannot be selected, and a click
+  or a double click on it opens nothing. It is not an entry in the data of the list. The list only
+  gets a flag that it is capped, and draws the row itself.
 - The same text shows on mouse-over of the count, and of every other count above the limit, for
   example in the toggle of the header.
 
@@ -1628,12 +1651,15 @@ list must scroll smoothly. A larger window of loaded rows scrolls more smoothly,
 rows are already there, but it costs more memory. Find the size of the window that passes both
 tests, and do not trade one for the other.
 
-The data for both tests is large and mixed. Report 30,000 user tasks or cases for the three
-test modules the TypeScript simulator of the end-to-end tests serves, see
-[project.md](project.md#the-three-test-modules). The simulator keeps them in memory. Each module
-brings other columns, so the rows differ the way they do in production. Run the tests on the
-primary filter for closed tasks as well (`ClosedTasksOnly`). Closed tasks are never removed, so
-that is where the most rows pile up.
+The data for both tests is large and mixed. Report 30,000 user tasks or cases of three or four
+simulated workflow modules to the TypeScript simulator of the end-to-end tests. The simulator keeps
+them in memory. Use the module ids of the three test modules, see
+[project.md](project.md#the-three-test-modules), so the rows get their columns once these modules
+exist. The tests are written before the test modules, so do not register the modules for these
+tests: a task is listed without a registered module, and a registered module makes the user
+interface load parts that are not there yet. Each module reports other business data, so the rows
+differ the way they do in production. Run the tests on the primary filter for closed tasks as well
+(`ClosedTasksOnly`). Closed tasks are never removed, so that is where the most rows pile up.
 
 An end-to-end test proves the memory. It is mandatory:
 
@@ -1708,7 +1734,9 @@ in another colour. A task that ended while the user watched takes the look of it
 its title struck through. A task that is suspended while the user watches gets lighter text, and one
 activated again gets its normal text back. These markers stay, so a user who comes back to the
 screen sees what happened. A button acknowledges the changes. Then the markers go away, and so do the
-ended rows a list of open rows still showed.
+ended rows a list of open rows still showed. The button stands in the status line, next to the
+legend, so the user finds it where the colours are explained. It is active only while a row of the
+list has a marker.
 
 A change the current user made is not marked as changed. The user expects it, so the row just shows
 the new data. Each event of the update stream says who made the change, in `initiator` and
