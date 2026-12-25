@@ -6,10 +6,19 @@
 |---|---|---|
 | Java | 17 | 21 |
 | Spring Boot | 3.x, and 4.1 or 4.2 with the last releases | 4.2 |
-| Quarkus | not supported | 3.37 |
+| Quarkus | not supported | 3.40 for 2.0, 4.0 from 2.1 on |
 
 The target is Spring Boot 4.2. VanillaBP 2 is built and tested against it, and it runs on Spring
 Boot 4.1 as well.
+
+On Quarkus, the 2.0 releases are built on Quarkus 3.40. Release 2.1 and later need Quarkus 4, and
+there is no later release for Quarkus 3. Nothing in the API or the keys of VanillaBP changes with
+Quarkus 4. The work comes from Quarkus itself, and `quarkus update` does most of it. Read the
+WARN lines of the first start on Quarkus 4: an old `quarkus.*` key does not stop the start, it is
+only ignored. For example, `quarkus.hibernate-orm.database.generation` is now
+`quarkus.hibernate-orm.schema-management.strategy`. The
+[upgrade notes](https://github.com/vanillabp/adapter-platform-integration/blob/main/UPGRADE.md)
+of the platform say more.
 
 An application below Spring Boot 4.2 first moves to 4.2 on VanillaBP 1. These are the last
 releases of version 1. They were built against Spring Boot 4.1, and `spring-boot-support` and the

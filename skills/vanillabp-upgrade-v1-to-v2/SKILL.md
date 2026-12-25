@@ -1,6 +1,6 @@
 ---
 name: vanillabp-upgrade-v1-to-v2
-description: Upgrade an application from VanillaBP 1 to VanillaBP 2. Surveys a version 1 project for everything that has to change, then applies it. Covers Java 21 and Spring Boot 4 or Quarkus 3.37, the renamed adapter artifacts, the META-INF/workflow-module descriptor, default-adapter becoming prioritized-adapters, adapter settings moving to vanillabp.adapters, the removed ProcessService overloads, @BpmnProcess.primary, and the transaction annotations on workflow services. Also covers the first start refusing an aggregate which shares everything, workflow services being found because they are beans, the version attribute of @BpmnProcess taking effect, decision tables deployed with their workflow module, the Camunda 8 wait for its cluster, the Camunda 7 serialization format a nested value needs, and reporting to the Business Cockpit. Use whenever a project depends on VanillaBP 1.x, whenever someone asks about upgrading or migrating to VanillaBP 2, or whenever a build against VanillaBP 2 fails on those symbols.
+description: Upgrade an application from VanillaBP 1 to VanillaBP 2. Surveys a version 1 project for everything that has to change, then applies it. Covers Java 21 and Spring Boot 4 or Quarkus 3.40 or 4, the renamed adapter artifacts, the META-INF/workflow-module descriptor, default-adapter becoming prioritized-adapters, adapter settings moving to vanillabp.adapters, the removed ProcessService overloads, @BpmnProcess.primary, and the transaction annotations on workflow services. Also covers the first start refusing an aggregate which shares everything, workflow services being found because they are beans, the version attribute of @BpmnProcess taking effect, decision tables deployed with their workflow module, the Camunda 8 wait for its cluster, the Camunda 7 serialization format a nested value needs, and reporting to the Business Cockpit. Use whenever a project depends on VanillaBP 1.x, whenever someone asks about upgrading or migrating to VanillaBP 2, or whenever a build against VanillaBP 2 fails on those symbols.
 license: Apache-2.0
 compatibility: Written for the upgrade from VanillaBP 1 to VanillaBP 2.0.
 metadata:
@@ -58,9 +58,9 @@ Before you start, tell the user the steps, and which of them apply to this proje
 
 0. Survey the project and its tests. Run the tests on version 1. Nothing changes yet, except
    for missing tests the user asked for.
-1. Lift the runtime to Java 21 and Spring Boot 4.2, or Quarkus 3.37. Below Spring Boot 4.2,
-   the application first moves to 4.2 while it is still on VanillaBP 1, and that is committed
-   on its own.
+1. Lift the runtime to Java 21 and Spring Boot 4.2, or to Quarkus: 3.40 for VanillaBP 2.0,
+   4 for 2.1. Below Spring Boot 4.2, the application first moves to 4.2 while it is still on
+   VanillaBP 1, and that is committed on its own.
 2. Swap the dependencies.
 3. Declare the workflow modules, then move the configuration.
 4. Delete the transaction annotations.
@@ -150,8 +150,12 @@ the same.
 
 ### Step 1: lift the runtime
 
-Java 21, Spring Boot 4.2 or Quarkus 3.37. VanillaBP 2 is built and tested against Spring Boot
+Java 21, Spring Boot 4.2 or Quarkus. VanillaBP 2 is built and tested against Spring Boot
 4.2, so the upgrade ends there. VanillaBP 2 runs on Spring Boot 4.1 as well.
+
+On Quarkus, the 2.0 releases are built on Quarkus 3.40. From release 2.1 on, VanillaBP needs
+Quarkus 4, and there is no later release for Quarkus 3. So take the Quarkus line which fits the
+release you upgrade to. The details are in [dependencies.md](references/dependencies.md).
 
 If the application is not on Spring Boot 4.2 yet, it first moves there while it is still on
 VanillaBP 1. Upgrade Spring Boot together with the last releases of version 1:
