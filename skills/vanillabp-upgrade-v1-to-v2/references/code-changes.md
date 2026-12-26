@@ -112,7 +112,7 @@ hidden inside a custom annotation of yours. If the annotation sits on a bean the
 no check at startup can see it. Then the task fails at runtime, with a message which names the
 workflow, the task and the same two remedies.
 
-Neither Spring Framework 7 nor Quarkus 3 honors a `javax.transaction.Transactional` carried
+Neither Spring Framework 7 nor Quarkus honors a `javax.transaction.Transactional` carried
 over from Spring Boot 2. It does not break the contract. It simply does nothing. VanillaBP
 warns about it at startup, so that you do not rely on a transaction border which does not
 exist.

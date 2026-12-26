@@ -6,7 +6,7 @@
 |---|---|---|
 | Java | 17 | 21 |
 | Spring Boot | 3.x, and 4.1 or 4.2 with the last releases | 4.2 |
-| Quarkus | not supported | 3.37 |
+| Quarkus | not supported | 3.40 with 2.0, 4.0 from 2.1 on |
 
 The target is Spring Boot 4.2. VanillaBP 2 is built and tested against it, and it runs on Spring
 Boot 4.1 as well.
