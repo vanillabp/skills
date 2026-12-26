@@ -11,6 +11,17 @@
 The target is Spring Boot 4.2. VanillaBP 2 is built and tested against it, and it runs on Spring
 Boot 4.1 as well.
 
+VanillaBP 2.0 is built on Quarkus 3.40. From 2.1 on it needs Quarkus 4, and there is no later
+release for Quarkus 3. An application on Quarkus 3 moves to Quarkus 4 and to VanillaBP 2.1 in one
+step. The API and the keys of VanillaBP stay the same. The work comes from Quarkus itself, and
+`quarkus update` does most of it. After that, read the WARN lines of the first start: an old
+`quarkus.*` key does not stop the start, Quarkus only ignores it. For example,
+`quarkus.hibernate-orm.database.generation` is now
+`quarkus.hibernate-orm.schema-management.strategy`. With the old key no table is created, and the
+first statement fails later. The
+[upgrade notes](https://github.com/vanillabp/adapter-platform-integration/blob/main/UPGRADE.md) of
+the platform say more.
+
 An application below Spring Boot 4.2 first moves to 4.2 on VanillaBP 1. These are the last
 releases of version 1. They were built against Spring Boot 4.1, and `spring-boot-support` and the
 Camunda 8 adapter start on 4.2 the same way. If one of them does not start on 4.2, take Spring
