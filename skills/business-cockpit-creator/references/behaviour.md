@@ -767,31 +767,49 @@ So the columns of a list are:
 
 - the fixed columns of the cockpit (`Q-TASK-COLUMNS`, `Q-WORKFLOW-COLUMNS`), always, whether a module
   defines them or not,
-- plus the union of the columns of all rows in the window of loaded rows.
+- plus the union of the columns of all rows which were in the window of loaded rows since the list
+  was opened, sorted, filtered or searched.
 
 The window is larger than what the user sees, see
 [Paging and the window of loaded rows](#paging-and-the-window-of-loaded-rows). When the user
-scrolls and new pages load, rows of other task kinds may come in, and their columns are added. When
-far pages are dropped from the window, the columns only they had go away again. The columns always
-fit the rows that are loaded at this moment.
+scrolls and new pages load, rows of other task kinds may come in, and their columns are added.
+
+**The columns only grow.** When far pages are dropped from the window, the columns only they had
+stay. If they went away, all other columns would move while the user scrolls, and move back when the
+user scrolls back. A new sort, a new filter or a new search starts with the columns of its own rows.
 
 ### The first draw
 
-A list that first shows the fixed columns and then adds the module columns flickers, and users
-dislike that. So:
+A list that first shows its rows and then adds the module columns jumps: the other columns move
+aside under the eyes of the user, by more than 200 pixels in a cockpit we measured. It happens each
+time the list opens, also when every module answers at once. So the list shows nothing but the
+loading sign until its columns are known:
 
-1. Ask for the first 20 rows. That is about one screen.
-2. Ask the [loader](module-loading.md#one-registry-and-one-loader) for the list part
+1. Ask for the first page. Its answer says how many rows there are.
+2. Ask for the other pages of the first window at once, so for the visible area plus one page. The
+   first page alone is not enough. The next page comes a moment later, and a new kind of task in it
+   would move the columns after all.
+3. Ask the [loader](module-loading.md#one-registry-and-one-loader) for the list part
    (`UserTaskList` or `WorkflowList`) of each module these rows come from. It is a data entry
    without a framework, so this is fast. A part that is already loaded is not loaded again. The
    registry of modules is in memory since the start, so nothing is asked for it here.
-3. Call the column function for each of the 20 rows, and build the list with these columns.
-4. While the list stands, load the rest of the window, as many rows as are needed to fill the
-   visible area plus one page.
+4. Call the column function for each of these rows.
+5. Show the header and the rows together, with all these columns. A module whose list part failed
+   has its column for the note from the start.
 
-The first 20 rows are a good try, no guarantee. A row further down may bring a column the first 20
-did not have, and then the header changes after all. Keep the change small: add the column at the
-place its `priority` gives it, and do not rebuild the list.
+**Wait one second at most**, counted from the answer to the first page. A module which is slow or
+does not answer must not hold the list back. After that second the list shows with the columns it
+knows, and a late column is added when it comes.
+
+Hide the list with `visibility: hidden` while it waits, not with `display: none`. The list has to
+know its height to know which rows are visible.
+
+A new sort, filter or search keeps the old header until the new rows and their columns are there.
+Then both change in one step.
+
+A row further down may still bring a new column when the user scrolls to it, the first time a kind
+of task or case comes into the window. Keep that change small: add the column at the place its
+`priority` gives it, and do not rebuild the list.
 
 A list often has more columns than the browser window has room for. Then the list scrolls
 horizontally, and the header scrolls with it.
@@ -807,8 +825,9 @@ change of size that a scroll bar causes may start a new draw of the list.
 ### The rules of the merge
 
 - The columns are merged by `path`. When rows of different kinds bring the same `path`, the column
-  is shown once. Its title and its other fields come from the first row in the window that has it,
-  so the choice does not depend on the order in which pages arrived.
+  is shown once. Its title and its other fields come from the first row of the first window that has
+  it, so the choice does not depend on the order in which pages arrived. A column that is shown
+  keeps them while the user scrolls.
 - A fixed column stays as the cockpit defines it. A module column with the same `path` does not
   replace it.
 - The fixed columns come first, in the order of the interview. The columns of the modules follow
@@ -1528,7 +1547,8 @@ browser out of memory at 10,360 cases, and the page could no longer be used. So:
 - It holds a window of pages (`Q-PAGE-SIZE`). The window covers the visible area plus one page
   ahead above and one below. So the user does not notice that rows load while scrolling, in either
   direction.
-- Pages further away are dropped, both their rows and the columns only they had. The size of the
+- The rows of pages further away are dropped. Their columns stay, see
+  [How the columns of a list come about](#how-the-columns-of-a-list-come-about). The size of the
   window therefore depends on the height of the area the list is drawn in.
 - Each page is asked with its `pageNumber`, the same filters, the same sort and the same
   `initialTimestamp`. The page number counts only the rows the server delivered, not the rows the
