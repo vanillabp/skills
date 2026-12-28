@@ -54,3 +54,19 @@ becomes
 > nothing to call. Some agents let you name a skill directly. There `/vanillabp`,
 > `/vanillabp-upgrade-v1-to-v2`, `/business-cockpit` and `/business-cockpit-upgrade-to-blocking`
 > do that.
+
+## The front matter has limits
+
+**The `description` of a skill has at most 1024 characters.** This is the limit of the
+[Agent Skills specification](https://agentskills.io/specification). GitHub Copilot ignores a skill
+with a longer description and does not load it. Claude Code still loads it, so nobody notices the
+fault there. It happened to `business-cockpit-creator` with 1135 characters.
+
+The specification has two more limits: 64 characters for `name`, which is also the name of the
+directory, and 500 characters for `compatibility`.
+
+- Run `bin/check-front-matter.py` after every change to a front matter. Every pull request runs it
+  as well, and a text which is too long turns the check red.
+- If a description gets too long, take out details of what the skill builds or covers. Keep the
+  sentence which starts with "Use whenever", because it decides when an agent loads the skill.
+- Details belong into the text of the `SKILL.md`, where no such limit holds.

@@ -54,9 +54,19 @@ Check it before you open a pull request:
 gh skill publish --dry-run
 ```
 
-That needs `gh` 2.90 or later. It reports what a publish would do, without doing it. This
-repository has no build and no continuous integration. So this command and your own reading are
-the whole check.
+That needs `gh` 2.90 or later. It reports what a publish would do, without doing it.
+
+Then check the limits of the front matter:
+
+```bash
+bin/check-front-matter.py
+```
+
+A `description` has at most 1024 characters. GitHub Copilot ignores a skill with a longer one. The
+first command only warns about it, this one fails. It needs Python 3 with PyYAML, and every pull
+request runs it as well. The rule is in [`AGENTS.md`](./AGENTS.md), under `The front matter has
+limits`. This repository has no other build. So these two commands and your own reading are the
+whole check.
 
 Then try the skill. Install it into a scratch project the way [`README.md`](./README.md)
 describes. Give the agent a task the skill is meant for, and see whether it loads by itself. If

@@ -1,0 +1,18 @@
+name: Checks
+# The limits of the front matter. GitHub Copilot ignores a skill whose description has more than
+# 1024 characters, and no other agent complains about it.
+"on":
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  front-matter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every skill keeps the limits of the Agent Skills specification
+        run: bin/check-front-matter.py
