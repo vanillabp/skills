@@ -185,7 +185,8 @@ export interface Column {
 
 The host calls the function once for every row it loads, without waiting. So it must be fast and
 must not fetch anything. It returns `undefined` when the module has no columns for this row. The
-columns of a list are the union over the rows loaded at the moment, see
+columns of a list are the union over all rows loaded since the list was opened, sorted, filtered or
+searched, so they only grow while the user scrolls, see
 [behaviour.md](behaviour.md#how-the-columns-of-a-list-come-about).
 
 `path` is the key. It is at the same time

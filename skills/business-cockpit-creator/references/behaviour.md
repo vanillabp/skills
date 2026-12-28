@@ -785,10 +785,12 @@ aside under the eyes of the user, by more than 200 pixels in a cockpit we measur
 time the list opens, also when every module answers at once. So the list shows nothing but the
 loading sign until its columns are known:
 
-1. Ask for the first page. Its answer says how many rows there are.
-2. Ask for the other pages of the first window at once, so for the visible area plus one page. The
-   first page alone is not enough. The next page comes a moment later, and a new kind of task in it
-   would move the columns after all.
+1. Ask for the first page. Its answer says how many rows there are, and brings the
+   `initialTimestamp` all later requests send.
+2. Then ask for the other pages of the first window at once, so for the visible area plus one page.
+   This is the one answer that starts other requests, see [Which pages load](#which-pages-load).
+   The first page alone is not enough. The next page comes a moment later, and a new kind of task
+   in it would move the columns after all.
 3. Ask the [loader](module-loading.md#one-registry-and-one-loader) for the list part
    (`UserTaskList` or `WorkflowList`) of each module these rows come from. It is a data entry
    without a framework, so this is fast. A part that is already loaded is not loaded again. The
@@ -802,10 +804,13 @@ does not answer must not hold the list back. After that second the list shows wi
 knows, and a late column is added when it comes.
 
 Hide the list with `visibility: hidden` while it waits, not with `display: none`. The list has to
-know its height to know which rows are visible.
+know its height to know which rows are visible. The loading sign stands outside the list, otherwise
+it is hidden as well.
 
-A new sort, filter or search keeps the old header until the new rows and their columns are there.
-Then both change in one step.
+A new sort, filter or search goes through the same steps, with the same limit of one second. The old
+rows go away at once and the loading sign shows, so the user sees that something happens. Only the
+old header stays, because the user has just clicked in it. When the new rows and their columns are
+there, the header changes and the rows show, in one step.
 
 A row further down may still bring a new column when the user scrolls to it, the first time a kind
 of task or case comes into the window. Keep that change small: add the column at the place its
@@ -826,8 +831,9 @@ change of size that a scroll bar causes may start a new draw of the list.
 
 - The columns are merged by `path`. When rows of different kinds bring the same `path`, the column
   is shown once. Its title and its other fields come from the first row of the first window that has
-  it, so the choice does not depend on the order in which pages arrived. A column that is shown
-  keeps them while the user scrolls.
+  it, so the choice does not depend on the order in which pages arrived. A column that comes later,
+  by scrolling or from a slow module, takes them from the first row that has it at that moment. A
+  column that is shown keeps them while the user scrolls.
 - A fixed column stays as the cockpit defines it. A module column with the same `path` does not
   replace it.
 - The fixed columns come first, in the order of the interview. The columns of the modules follow
@@ -1555,7 +1561,8 @@ browser out of memory at 10,360 cases, and the page could no longer be used. So:
   list keeps on its own (see [Live updates](#live-updates)).
 - Live updates only touch the rows in the window. Nothing the user cannot reach by scrolling a
   little is kept or asked again.
-- The loading sign shows on the first load, not when loading more.
+- The loading sign shows on the first load of a list and of a new sort, filter or search, not when
+  loading more.
 
 ### Which pages load
 
@@ -1584,8 +1591,10 @@ page size, sort, filters and `initialTimestamp`. Remove the key when the answer 
 when the request fails. Do not ask for a page that is on its way or already in the window. You may
 cancel an outdated request with an `AbortSignal`, but after the pause that is rarely needed.
 
-An answer starts no other request. A count asked again for every page that arrives multiplies the
-load. Counts follow the rules in [Counts](#counts).
+An answer starts no other request, with one exception: the first answer of a list that was opened,
+sorted, filtered or searched is followed by the requests for the rest of the first window, see
+[The first draw](#the-first-draw). They need its `initialTimestamp`. A count asked again for every
+page that arrives multiplies the load. Counts follow the rules in [Counts](#counts).
 
 ### What a page costs
 
