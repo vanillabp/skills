@@ -772,26 +772,70 @@ So the columns of a list are:
 The window is larger than what the user sees, see
 [Paging and the window of loaded rows](#paging-and-the-window-of-loaded-rows). When the user
 scrolls and new pages load, rows of other task kinds may come in, and their columns are added. When
-far pages are dropped from the window, the columns only they had go away again. The columns always
-fit the rows that are loaded at this moment.
+far pages are dropped from the window, the columns only they had go away again. So the columns
+always fit the rows around the user. In a long list, for example the closed tasks, they would
+otherwise become more and more, and the ones that matter would stand far to the right.
+
+When they change is as important as what they are, see [The first draw](#the-first-draw) and
+[While the user scrolls](#while-the-user-scrolls).
 
 ### The first draw
 
-A list that first shows the fixed columns and then adds the module columns flickers, and users
-dislike that. So:
+A list that first shows its rows and then adds the module columns jumps: the other columns move
+aside under the eyes of the user, by more than 200 pixels in a cockpit we measured. It happens each
+time the list opens, also when every module answers at once. So the list shows nothing but the
+loading sign until its columns are known:
 
-1. Ask for the first 20 rows. That is about one screen.
-2. Ask the [loader](module-loading.md#one-registry-and-one-loader) for the list part
+1. Ask for the first page. Its answer says how many rows there are, and brings the
+   `initialTimestamp` all later requests send.
+2. Then ask for the other pages of the first window at once, so for the visible area plus one page.
+   This is the one answer that starts other requests, see [Which pages load](#which-pages-load).
+   The first page alone is not enough. The next page comes a moment later, and a new kind of task
+   in it would move the columns after all.
+3. Ask the [loader](module-loading.md#one-registry-and-one-loader) for the list part
    (`UserTaskList` or `WorkflowList`) of each module these rows come from. It is a data entry
    without a framework, so this is fast. A part that is already loaded is not loaded again. The
    registry of modules is in memory since the start, so nothing is asked for it here.
-3. Call the column function for each of the 20 rows, and build the list with these columns.
-4. While the list stands, load the rest of the window, as many rows as are needed to fill the
-   visible area plus one page.
+4. Call the column function for each of these rows.
+5. Show the header and the rows together, with all these columns. A module whose list part failed
+   has its column for the note from the start.
 
-The first 20 rows are a good try, no guarantee. A row further down may bring a column the first 20
-did not have, and then the header changes after all. Keep the change small: add the column at the
-place its `priority` gives it, and do not rebuild the list.
+**Wait one second at most**, counted from the answer to the first page. A module which is slow or
+does not answer must not hold the list back. After that second the list shows with the columns it
+knows, and a late column is added when it comes.
+
+Hide the list with `visibility: hidden` while it waits, not with `display: none`. The list has to
+know its height to know which rows are visible. The loading sign stands outside the list, otherwise
+it is hidden as well.
+
+A new sort, filter or search goes through the same steps, with the same limit of one second. The old
+rows go away at once and the loading sign shows, so the user sees that something happens. Only the
+old header stays, because the user has just clicked in it. When the new rows and their columns are
+there, the header changes and the rows show, in one step.
+
+"Acknowledge changes" loads the list again and goes through these steps as well. A column whose last
+row is gone goes away then.
+
+### While the user scrolls
+
+While the user scrolls, no column changes its place or its width. Two things would move them:
+
+- **Other columns** (`COL-026`). A jump to rows of another kind drops the old pages first and loads
+  the new ones after that. A list that follows each of these steps changes its header two or three
+  times. So keep the header as it is while the user scrolls. Once the scrolling pauses, wait until
+  the pages of the window are there and the modules of their rows have answered, one second at most.
+  Then the columns that are no longer needed go and the new ones come, in one step. If no row is
+  there after that second, keep the header and try again when a page arrives.
+- **Other widths** (`COL-025`). A browser sizes the columns of a table by the rows that are drawn. A
+  virtual list draws other rows all the time, and empty ones after a jump. In a cockpit we measured,
+  the columns moved by up to 430 pixels and back again. This happens without any module column as
+  well. So measure the widths when the list has settled, and keep them: `table-layout: fixed`, a
+  width for each header cell, and their sum as the width of the table.
+
+When the list settles again, let the browser size the columns once more, with the widths so far as
+the smallest ones. So a longer text gets its room, and a column never shrinks and grows in turn.
+Start without the old widths when the columns are others, or when the list itself got another width.
+A width the user gave a column always counts (`COL-022`).
 
 A list often has more columns than the browser window has room for. Then the list scrolls
 horizontally, and the header scrolls with it.
@@ -1529,13 +1573,15 @@ browser out of memory at 10,360 cases, and the page could no longer be used. So:
   ahead above and one below. So the user does not notice that rows load while scrolling, in either
   direction.
 - Pages further away are dropped, both their rows and the columns only they had. The size of the
-  window therefore depends on the height of the area the list is drawn in.
+  window therefore depends on the height of the area the list is drawn in. The columns go when the
+  scrolling pauses, see [While the user scrolls](#while-the-user-scrolls).
 - Each page is asked with its `pageNumber`, the same filters, the same sort and the same
   `initialTimestamp`. The page number counts only the rows the server delivered, not the rows the
   list keeps on its own (see [Live updates](#live-updates)).
 - Live updates only touch the rows in the window. Nothing the user cannot reach by scrolling a
   little is kept or asked again.
-- The loading sign shows on the first load, not when loading more.
+- The loading sign shows on the first load of a list, of a new sort, filter or search, and of a list
+  whose changes were acknowledged, not when loading more.
 
 ### Which pages load
 
@@ -1564,8 +1610,10 @@ page size, sort, filters and `initialTimestamp`. Remove the key when the answer 
 when the request fails. Do not ask for a page that is on its way or already in the window. You may
 cancel an outdated request with an `AbortSignal`, but after the pause that is rarely needed.
 
-An answer starts no other request. A count asked again for every page that arrives multiplies the
-load. Counts follow the rules in [Counts](#counts).
+An answer starts no other request, with one exception: the first answer of a list that was opened,
+sorted, filtered, searched or acknowledged is followed by the requests for the rest of the first
+window, see [The first draw](#the-first-draw). They need its `initialTimestamp`. A count asked again
+for every page that arrives multiplies the load. Counts follow the rules in [Counts](#counts).
 
 ### What a page costs
 
