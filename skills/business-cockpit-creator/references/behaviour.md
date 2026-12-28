@@ -829,8 +829,8 @@ While the user scrolls, no column changes its place or its width. Two things wou
 - **Other widths** (`COL-025`). A browser sizes the columns of a table by the rows that are drawn. A
   virtual list draws other rows all the time, and empty ones after a jump. In a cockpit we measured,
   the columns moved by up to 430 pixels and back again. This happens without any module column as
-  well. So measure the widths when the list has settled, and keep
-  them: `table-layout: fixed`, a width for each header cell, and their sum as the width of the table.
+  well. So measure the widths when the list has settled, and keep them: `table-layout: fixed`, a
+  width for each header cell, and their sum as the width of the table.
 
 When the list settles again, let the browser size the columns once more, with the widths so far as
 the smallest ones. So a longer text gets its room, and a column never shrinks and grows in turn.
@@ -1580,8 +1580,8 @@ browser out of memory at 10,360 cases, and the page could no longer be used. So:
   list keeps on its own (see [Live updates](#live-updates)).
 - Live updates only touch the rows in the window. Nothing the user cannot reach by scrolling a
   little is kept or asked again.
-- The loading sign shows on the first load of a list and of a new sort, filter or search, not when
-  loading more.
+- The loading sign shows on the first load of a list, of a new sort, filter or search, and of a list
+  whose changes were acknowledged, not when loading more.
 
 ### Which pages load
 
