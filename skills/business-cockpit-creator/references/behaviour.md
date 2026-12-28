@@ -767,16 +767,17 @@ So the columns of a list are:
 
 - the fixed columns of the cockpit (`Q-TASK-COLUMNS`, `Q-WORKFLOW-COLUMNS`), always, whether a module
   defines them or not,
-- plus the union of the columns of all rows which were in the window of loaded rows since the list
-  was opened, sorted, filtered or searched.
+- plus the union of the columns of all rows in the window of loaded rows.
 
 The window is larger than what the user sees, see
 [Paging and the window of loaded rows](#paging-and-the-window-of-loaded-rows). When the user
-scrolls and new pages load, rows of other task kinds may come in, and their columns are added.
+scrolls and new pages load, rows of other task kinds may come in, and their columns are added. When
+far pages are dropped from the window, the columns only they had go away again. So the columns
+always fit the rows around the user. In a long list, for example the closed tasks, they would
+otherwise become more and more, and the ones that matter would stand far to the right.
 
-**The columns only grow.** When far pages are dropped from the window, the columns only they had
-stay. If they went away, all other columns would move while the user scrolls, and move back when the
-user scrolls back. A new sort, a new filter or a new search starts with the columns of its own rows.
+When they change is as important as what they are, see [The first draw](#the-first-draw) and
+[While the user scrolls](#while-the-user-scrolls).
 
 ### The first draw
 
@@ -812,9 +813,29 @@ rows go away at once and the loading sign shows, so the user sees that something
 old header stays, because the user has just clicked in it. When the new rows and their columns are
 there, the header changes and the rows show, in one step.
 
-A row further down may still bring a new column when the user scrolls to it, the first time a kind
-of task or case comes into the window. Keep that change small: add the column at the place its
-`priority` gives it, and do not rebuild the list.
+"Acknowledge changes" loads the list again and goes through these steps as well. A column whose last
+row is gone goes away then.
+
+### While the user scrolls
+
+While the user scrolls, no column changes its place or its width. Two things would move them:
+
+- **Other columns** (`COL-026`). A jump to rows of another kind drops the old pages first and loads
+  the new ones after that. A list that follows each of these steps changes its header two or three
+  times. So keep the header as it is while the user scrolls. Once the scrolling pauses, wait until
+  the pages of the window are there and the modules of their rows have answered, one second at most.
+  Then the columns that are no longer needed go and the new ones come, in one step. If no row is
+  there after that second, keep the header and try again when a page arrives.
+- **Other widths** (`COL-025`). A browser sizes the columns of a table by the rows that are drawn. A
+  virtual list draws other rows all the time, and empty ones after a jump. In a cockpit we measured,
+  the columns moved by up to 430 pixels and back again. This happens without any module column as
+  well. So measure the widths when the list has settled, and keep
+  them: `table-layout: fixed`, a width for each header cell, and their sum as the width of the table.
+
+When the list settles again, let the browser size the columns once more, with the widths so far as
+the smallest ones. So a longer text gets its room, and a column never shrinks and grows in turn.
+Start without the old widths when the columns are others, or when the list itself got another width.
+A width the user gave a column always counts (`COL-022`).
 
 A list often has more columns than the browser window has room for. Then the list scrolls
 horizontally, and the header scrolls with it.
@@ -830,10 +851,8 @@ change of size that a scroll bar causes may start a new draw of the list.
 ### The rules of the merge
 
 - The columns are merged by `path`. When rows of different kinds bring the same `path`, the column
-  is shown once. Its title and its other fields come from the first row of the first window that has
-  it, so the choice does not depend on the order in which pages arrived. A column that comes later,
-  by scrolling or from a slow module, takes them from the first row that has it at that moment. A
-  column that is shown keeps them while the user scrolls.
+  is shown once. Its title and its other fields come from the first row in the window that has it,
+  so the choice does not depend on the order in which pages arrived.
 - A fixed column stays as the cockpit defines it. A module column with the same `path` does not
   replace it.
 - The fixed columns come first, in the order of the interview. The columns of the modules follow
@@ -1553,9 +1572,9 @@ browser out of memory at 10,360 cases, and the page could no longer be used. So:
 - It holds a window of pages (`Q-PAGE-SIZE`). The window covers the visible area plus one page
   ahead above and one below. So the user does not notice that rows load while scrolling, in either
   direction.
-- The rows of pages further away are dropped. Their columns stay, see
-  [How the columns of a list come about](#how-the-columns-of-a-list-come-about). The size of the
-  window therefore depends on the height of the area the list is drawn in.
+- Pages further away are dropped, both their rows and the columns only they had. The size of the
+  window therefore depends on the height of the area the list is drawn in. The columns go when the
+  scrolling pauses, see [While the user scrolls](#while-the-user-scrolls).
 - Each page is asked with its `pageNumber`, the same filters, the same sort and the same
   `initialTimestamp`. The page number counts only the rows the server delivered, not the rows the
   list keeps on its own (see [Live updates](#live-updates)).
@@ -1592,9 +1611,9 @@ when the request fails. Do not ask for a page that is on its way or already in t
 cancel an outdated request with an `AbortSignal`, but after the pause that is rarely needed.
 
 An answer starts no other request, with one exception: the first answer of a list that was opened,
-sorted, filtered or searched is followed by the requests for the rest of the first window, see
-[The first draw](#the-first-draw). They need its `initialTimestamp`. A count asked again for every
-page that arrives multiplies the load. Counts follow the rules in [Counts](#counts).
+sorted, filtered, searched or acknowledged is followed by the requests for the rest of the first
+window, see [The first draw](#the-first-draw). They need its `initialTimestamp`. A count asked again
+for every page that arrives multiplies the load. Counts follow the rules in [Counts](#counts).
 
 ### What a page costs
 
