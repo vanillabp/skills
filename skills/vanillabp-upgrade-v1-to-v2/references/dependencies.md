@@ -93,13 +93,18 @@ direction. So the client a build was compiled against is the lowest cluster vers
 accepts. The rule which follows: take the line whose client version is at or below your
 cluster's minor version.
 
-Today there are three lines. `-8.10` is the current one and gets everything, `-8.8` and `-8.9`
-get bugfixes only. A preview line, built against a pre-release of the next minor version, joins
-them while such a pre-release exists. There is none at the moment. So a cluster on 8.10 or newer
-asks for `-8.10`, one on 8.9 for `-8.9`, and one on 8.8 for `-8.8`. Read the lines and their
-client versions from the table in the
+Today there are three released lines. `-8.10` is the current one and gets everything, `-8.8` and
+`-8.9` get bugfixes only. So a cluster on 8.10 or newer asks for `-8.10`, one on 8.9 for `-8.9`,
+and one on 8.8 for `-8.8`. Read the lines and their client versions from the table in the
 [adapter's wiki](https://github.com/vanillabp/camunda8-adapter/wiki#which-release-line-to-use),
-not from here. A line lives as long as Camunda maintains its minor version, not only until the
+not from here.
+
+A preview line joins them while Camunda publishes pre-releases of the next minor version. Today
+that is 8.11. It is built against such a pre-release and never released. It only has a snapshot,
+for example `2.x.y-8.11-SNAPSHOT`. Do not choose it for the upgrade of an application which runs
+in production.
+
+A line lives as long as Camunda maintains its minor version, not only until the
 next minor version goes GA.
 
 Nothing in your code depends on which line you pick. The methods are the same on all of them,
