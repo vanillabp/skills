@@ -551,7 +551,7 @@ goes to the nginx, for the path `/**`, in a handler mapping of its own that Spri
 the controllers, see [backend.md](backend.md#the-route-to-the-user-interface). Then every path
 of the cockpit (the GUI API, `/wm/`, the login) is answered by the cockpit first, and the security
 of the backend covers the files of the user interface as well. The address of the nginx is a
-configuration value of the backend. `application.spa-default-file` is not needed then, because the
+configuration value of the backend. `application.spa-default-file` is `none` then, because the
 nginx answers an unknown path with `index.html`.
 
 So far this way has only been built with the session or the token in a cookie.
