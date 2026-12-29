@@ -913,9 +913,12 @@ the GUI API share one origin, the login cookie travels along, and the user inter
 its default base path. The simulator answers:
 
 - The GUI API under `/gui/api/v1`, with the update stream. It sends the events of the stream when
-  a test changes its data. The user interface reads the base path of the GUI API from its
-  configuration, see [gui-api.md](gui-api.md#the-base-path-is-configuration), so it runs against
-  this path as well as against any other.
+  a test changes its data. With `Q-COCKPIT-VERSION` 1.1 or later it also gives each user task and
+  case a `rowHash`, sends `NoLongerVisible` when a test takes an entry away from a user, and ends
+  a stream with `CLOSING` and the reason a test asks for (`LIVE-026` to `LIVE-029`). The user
+  interface reads the base path of the GUI API from its configuration, see
+  [gui-api.md](gui-api.md#the-base-path-is-configuration), so it runs against this path as well as
+  against any other.
 - The login and the logout of the backend, with the paths of `Q-LOGIN`. The login path shows a
   page with one button per test user, which sets the login cookie and sends the browser back to
   the address it asked for. `/logout` deletes the cookie and sends the browser to the start page,

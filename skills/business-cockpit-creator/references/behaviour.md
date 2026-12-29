@@ -1825,6 +1825,9 @@ when changes were reported. Nothing else moves.
    list again start a new timestamp. A list whose first request went out after the stream was open
    skips the first `RELOAD` of that stream, see
    [gui-api.md](gui-api.md#what-a-stream-remembers).
+   Listen to `NoLongerVisible` as well, from cockpit 1.1 on. If its `rowHash` is the one of a loaded
+   row, this row is a changed row. The server no longer returns it, so step 6 marks it as removed. See
+   [gui-api.md](gui-api.md#when-a-row-is-taken-away).
 3. Read the rows of the window again. If the window starts at the top of the list, ask with `PUT`
    for as many rows as the window holds, plus a reserve of one page, and leave out the ids of the
    changed rows. They come back in full. If the window starts further down, read its pages again

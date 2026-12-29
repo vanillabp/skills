@@ -671,6 +671,10 @@ What comes through it:
 | `ping`            | an empty object `{}`; the event has an `id:` line and the name `ping`           |
 | `UserTask`        | a JSON array; each entry carries an `event` object with `id`, `name` and `type` |
 | `Workflow`        | the same for cases                                                              |
+| `NoLongerVisible` | a JSON array; each entry carries an `event` object with `name` and `rowHash`    |
+| `CLOSING`         | an object with `reason`, the last event of a stream the server ends             |
+
+`NoLongerVisible` and `CLOSING` come from cockpit 1.1 on. A cockpit 1.0 never sends them.
 
 `type` is `INSERT`, `UPDATE`, `DELETE`, `FOLLOWUP` or `RELOAD`. `id` is the id of the user task or
 the case. `RELOAD` has an empty id and means: load the lists of this kind again.
@@ -705,6 +709,31 @@ a list of that person was answered with. A stream also gets a change of an entit
 already shows. That is how a browser learns that it has to drop a row its user may no longer see.
 So the stream sends nothing the user may not know, and an id from the stream is a reason to ask, not
 an answer.
+
+### When a row is taken away
+
+With one instance of the cockpit, the event with the id is all a list needs to drop a row its user may
+no longer see. With several instances, another one may have answered the list. Then the instance of
+the stream does not know what the browser shows.
+
+So from cockpit 1.1 on each user task and each case carries `rowHash`, a value that stands for the
+entry and for the user. The stream sends `NoLongerVisible` when somebody lost the sight of an entry.
+Its `event` has the kind in `name`, `UserTask` or `Workflow`, and the `rowHash`. It has no id, because
+most users who get it may not know the entry at all.
+
+- Keep `rowHash` with each loaded row. Look for a loaded row of the kind `name` with the same value
+  (`LIVE-028`).
+- If there is one, treat it as a changed row: read the window again, see
+  [behaviour.md](behaviour.md#how-it-works).
+- If there is none, do nothing and send no request. Most of these events are about no row of this
+  browser.
+- An open page of a user task or a case compares its own `rowHash` in the same way and loads the entry
+  again (`LIVE-029`). A 404 then means that the user may no longer see it.
+- Do not use the value as an id, and do not show or log it.
+
+A cockpit 1.0 has neither the field nor the event. With one instance nothing is missing. With several
+instances a row that was taken away stays in the list until the list loads again, unless the load
+balancer has sticky sessions.
 
 ### What a stream remembers
 
@@ -743,18 +772,39 @@ on the way.
 A stream ends when the login it was opened with expires. The browser
 connects again, with the cookie it has at that moment, and gets a stream with the rights of the new
 login. That is how a change of rights, for example a new substitute, reaches the stream. The stream
-itself does not renew the login. When the server shuts down, it closes all streams. So a stream that
+itself does not renew the login. When the server shuts down, it closes all streams. From cockpit 1.1
+on, a logout ends the streams of its user, and so does the limit of
+`business-cockpit.gui-sse.max-streams-per-user` streams for one user, 20 by default. So a stream that
 closes by itself is normal and no error.
 
-What your user interface does about it:
+From 1.1 on the server sends `CLOSING` before it ends a stream. What your user interface does depends
+on its `reason`:
 
-- When the server ended the stream in order, connect again right away.
-- When the connection was lost, connect again with a growing pause, for example 1, 2, 4 seconds, up
-  to 15 seconds at most.
+|       `reason`      |                                                         What the user interface does                                                        |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `SIGN_IN_EXPIRED`   | connect again right away; 401 means that the login is over (`LIVE-012`)                                                                     |
+| `SHUTDOWN`          | connect again right away, another instance may answer; if none does, go on as after a lost connection (`LIVE-012`)                          |
+| `TOO_MANY_STREAMS`  | the user has too many tabs open; do not connect by yourself, connect when the user comes back to this tab (`visibilitychange`) (`LIVE-026`) |
+| `LOGOUT`            | wait one second and connect once; 401 means that this browser is logged out, otherwise somebody logged out elsewhere (`LIVE-027`)           |
+| one you do not know | treat it like a lost connection                                                                                                             |
+
+`LOGOUT` needs the second of waiting: the stream ends before the browser has the answer that removes
+the login cookie. A tab that connected right away would get a stream with the old login.
+
+An `EventSource` connects again by itself after every end. So close it with `close()` when `CLOSING`
+comes, and open a new one when the table says so.
+
+For the rest:
+
+- When the stream ends without `CLOSING`, the connection was lost. Connect again with a growing pause,
+  for example 1, 2, 4 seconds, up to 15 seconds at most (`LIVE-013`). A cockpit 1.0 never sends
+  `CLOSING`. There the first attempt after one second is right for every end.
 - When connecting again answers 401, stop trying and handle it like any other 401: send the
   browser to the login.
 - Before every ordinary request, connect a stream that is waiting for its next attempt right away.
-  Otherwise a change the request causes falls into the gap.
+  Otherwise a change the request causes falls into the gap. A stream that ended with
+  `TOO_MANY_STREAMS` does not wait for an attempt. Connect it only when the user caused the request in
+  this tab.
 - Whatever was missed in a gap comes back through the `RELOAD` of the new stream.
 
 The other end goes away as well. When the user closes the tab, the server notices it only when it
@@ -859,7 +909,9 @@ Not checked by a test:
   250 milliseconds, at most one delivery per kind every 500 milliseconds with at most 100 entries.
   No test waits that long on a stream.
 - What a stream remembers and when it ends: at most 2,000 ids, a `RELOAD` when it forgets some,
-  the end when the login expires or the server shuts down.
+  the end when the login expires or the server shuts down. `CLOSING` and its reasons are tested since
+  cockpit 1.1, in `TheUpdateStreamAsItsOpenApiFileSaysTest` and `AStreamTheServerEndsSaysWhyTest`, and
+  `NoLongerVisible` in `UpdatesOfAListAnotherInstanceAnsweredTest`.
 - The key `_class` refused in a recipient configuration. It needs a configured notification medium.
   The user settings and the notification configuration themselves are tested.
 - That a suspended called process does not make its case suspended. The workflow module decides

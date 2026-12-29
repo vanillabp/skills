@@ -2,7 +2,7 @@
 name: business-cockpit-creator
 description: Generate a VanillaBP Business Cockpit that fits an organisation's own tech stack, as two repositories. The frontend holds the user interface in any web framework, the cockpit's own module kit and module host, the theme, dev shells for workflow module parts and an nginx image. The backend is a Maven or Gradle project on the business-cockpit library with list controllers, login (OIDC, Keycloak by default) and a docker-compose.yaml. The agent interviews the user, plans small stories, builds both repositories story by story and checks them against a versioned checklist. Covers the GUI API, lists over large data, loading workflow module parts at runtime as ES modules and web components, and the behaviour users expect. Use whenever somebody wants their own Business Cockpit, its user interface or backend, wants to upgrade a generated one to a newer checklist, or needs a dev shell for the parts of a workflow module.
 license: Apache-2.0
-compatibility: Written for VanillaBP Business Cockpit 1.0 and VanillaBP 2.0.
+compatibility: Written for VanillaBP Business Cockpit 1.0 and 1.1, and VanillaBP 2.0.
 metadata:
   author: vanillabp
   homepage: https://www.vanillabp.io
@@ -32,7 +32,9 @@ starting points, not finished applications.
 
 The skill describes the interfaces of the repository
 [`business-cockpit`](https://github.com/vanillabp/business-cockpit) as they are in Business Cockpit
-1.0. Where it and the code disagree, the code is right and the text is the bug.
+1.0 and 1.1. A part that needs 1.1 says so, and it says what holds with 1.0. The list is in
+[references/rough-edges.md](references/rough-edges.md#what-cockpit-11-adds). Where this skill and the
+code disagree, the code is right and the text is the bug.
 
 Install it with `gh skill install vanillabp/skills business-cockpit-creator`. The skill
 `business-cockpit` in the same repository only says that the cockpit exists and where to read more.

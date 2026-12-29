@@ -297,6 +297,12 @@ for example for a sub-list narrowed to some task types. Write that into the cont
 list, and write the rule into its Javadoc. The rule the shipped views apply is described in the
 wiki under [Who sees which user task](https://github.com/vanillabp/business-cockpit/wiki/Security#who-sees-which-user-task).
 
+`userTasksVisibleTo` and `workflowsVisibleTo` answer from the user alone (`BE-041`). From cockpit 1.1 on
+the cockpit also calls them when an update stream opens, so the stream knows what each list may show.
+That request is not one of the list. A controller that needs a request parameter or a header there is
+left out with one warning in the log, and with several instances its browser misses new and changed
+rows. A cockpit 1.0 asks them for the requests of the list only.
+
 ## The login
 
 The library brings no login. The application writes the security filter chain of the GUI API as a
@@ -348,6 +354,22 @@ final var authorizationRequests = new DefaultOAuth2AuthorizationRequestResolver(
 authorizationRequests.setAuthorizationRequestCustomizer(
     OAuth2AuthorizationRequestCustomizers.withPkce());
 
+// the page to open after the login, in a cookie and not in the HTTP session; only a page counts, so
+// a request of the user interface to the GUI API does not take its place
+final var acceptsHtml = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
+acceptsHtml.setIgnoredMediaTypes(Set.of(MediaType.ALL));
+final var pageToOpen = new CookieRequestCache();
+pageToOpen.setRequestMatcher(new AndRequestMatcher(
+    pathPattern(HttpMethod.GET, "/**"),
+    new NegatedRequestMatcher(new OrRequestMatcher(
+        pathPattern("/gui/api/**"), pathPattern("/bpms/api/**"), workflowModulesProxyRequestMatcher)),
+    acceptsHtml));
+
+// keeps the ID token for the logout at the provider; Spring Security does not hand the request cache
+// to a success handler of the application
+final var afterTheLogin = new KeepTheIdTokenForTheLogout();
+afterTheLogin.setRequestCache(pageToOpen);
+
 http
     .csrf(AbstractHttpConfigurer::disable)
     .cors(AbstractHttpConfigurer::disable)
@@ -374,11 +396,13 @@ http
             new OrRequestMatcher(
                 PathPatternRequestMatcher.withDefaults().matcher("/gui/api/**"),
                 workflowModulesProxyRequestMatcher)))
+    .requestCache(cache -> cache.requestCache(pageToOpen))
     .oauth2Login(login -> login
         .authorizationEndpoint(endpoint -> endpoint
-            .authorizationRequestResolver(authorizationRequests))
-        // keeps the ID token for the logout at the provider
-        .successHandler(new KeepTheIdTokenForTheLogout())
+            .authorizationRequestResolver(authorizationRequests)
+            // the provider may send the browser back to another instance
+            .authorizationRequestRepository(new KeepTheLoginInProgressInACookie(properties.getJwt())))
+        .successHandler(afterTheLogin)
         .withObjectPostProcessor(new ObjectPostProcessor<OAuth2LoginAuthenticationFilter>() {
           @Override
           public <O extends OAuth2LoginAuthenticationFilter> O postProcess(final O filter) {
@@ -388,6 +412,8 @@ http
         }))
     .logout(logout -> logout
         .logoutUrl("/logout")
+        // from cockpit 1.1 on, see "A logout ends the update streams"
+        .addLogoutHandler(closeUpdateStreamsAtLogout)
         .logoutSuccessHandler(new LogoutAtTheProvider(properties.getJwt(), clientRegistrationRepository)))
     .addFilterAfter(new PassiveJwtSecurityFilter(properties.getJwt(), jwtMapper),
         BasicAuthenticationFilter.class)
@@ -431,6 +457,37 @@ the classes `KeepTheIdTokenForTheLogout` and `LogoutAtTheProvider`, the way
 integration test of the login of the generated backend first anyway (`BE-007`), before anything
 builds on it. It is one of the
 [integration tests of the backend](#the-integration-tests-of-the-backend).
+
+### A login that ends at another instance
+
+Between the redirect to the provider and the way back, Spring Security keeps the login in progress in
+the HTTP session: the `state`, the `nonce` and the PKCE verifier. That session lives in one instance.
+With several instances the provider can send the browser back to another one, and the login ends at
+`/login?error`. So the chain keeps the login in progress in a cookie (`BE-039`).
+
+Copy the class `KeepTheLoginInProgressInACookie` from the module `container` of cockpit 1.1,
+[here](https://github.com/vanillabp/business-cockpit/blob/main/container/src/main/java/io/vanillabp/cockpit/security/KeepTheLoginInProgressInACookie.java),
+into the package of the application, and copy its test `ALoginInProgressTravelsInACookieTest`. The class
+uses nothing that library 1.0 does not have. Do not write a shorter one. These parts matter:
+
+- The cookie `bc-login` is encrypted, not only signed, because it holds the PKCE verifier. Its key is
+  derived from `business-cockpit.jwt.hmacSHA256-base64` with a label of its own.
+- It is `HttpOnly` and `SameSite=Lax`. With `Strict` the browser would not send it when it comes back
+  from the provider. Its path is `/login/oauth2/code`, so the proxy never passes it on to a workflow
+  module.
+- It lives ten minutes, and the way back removes it.
+- When a login cannot be finished, the log says why. `/login?error` alone tells nobody.
+
+The `CookieRequestCache` keeps the page the user wanted to open. Set its matcher as above. Without it,
+a request of the GUI API can be the last one before the login, and the user lands on JSON.
+
+### A logout ends the update streams
+
+From cockpit 1.1 on the library brings the bean `CloseUpdateStreamsAtLogout`. Take it as a parameter of
+`guiHttpSecurity` and add it with `addLogoutHandler`, in the chain with `oauth2Login` and in the one with
+`formLogin` (`BE-040`). Without it the streams of the user go on until their token expires. It reads the
+user from the login cookie, because `LogoutFilter` runs before `PassiveJwtSecurityFilter`. A cockpit 1.0
+does not have the bean, so leave the line and the parameter out there.
 
 ### Logging out at the provider
 
@@ -557,12 +614,14 @@ For them the interview answers `cockpit` or `none`:
 - With `none`, the menu has no logout entry (`AUTH-012`), and `/logout` works as with `cockpit`.
 
 For `cockpit` and `none`, two lines of the chain above change. The line
-`.successHandler(new KeepTheIdTokenForTheLogout())` goes away, so `oauth2Login` keeps its own
-success handler, and the logout gets the handler below:
+`.successHandler(afterTheLogin)` goes away together with the variable, so `oauth2Login` keeps its own
+success handler, which gets the request cache of the chain by itself. The logout gets the handler
+below:
 
 ```java
 .logout(logout -> logout
     .logoutUrl("/logout")
+    .addLogoutHandler(closeUpdateStreamsAtLogout)
     .logoutSuccessHandler(new ShowTheSignedOutPage(properties.getJwt())))
 ```
 
@@ -633,6 +692,8 @@ public SecurityFilterChain guiHttpSecurity(
         final ApplicationProperties properties,
         final JwtSecurityContextRepository jwtSecurityContextRepository,
         final JwtMapper<? extends JwtAuthenticationToken> jwtMapper,
+        // from cockpit 1.1 on
+        final CloseUpdateStreamsAtLogout closeUpdateStreamsAtLogout,
         final AuthenticationManager persons) throws Exception {
 
     final var logoutSuccess = new JwtLogoutSuccessHandler(properties.getJwt());
@@ -672,6 +733,7 @@ public SecurityFilterChain guiHttpSecurity(
             }))
         .logout(logout -> logout
             .logoutUrl("/logout")
+            .addLogoutHandler(closeUpdateStreamsAtLogout)
             .logoutSuccessHandler(logoutSuccess))
         .addFilterAfter(new PassiveJwtSecurityFilter(properties.getJwt(), jwtMapper),
             UsernamePasswordAuthenticationFilter.class)
@@ -1563,6 +1625,14 @@ They prove:
   Keycloak and comes back with the cookie of the cockpit. Then `GET /gui/api/v1/app/current-user`
   shows the user with the groups from the user directory (`BE-007`). With `form`, the login form of the
   backend does the same (`BE-009`),
+- a login across two instances, with `oidc` (`BE-039`). The test starts the application twice on the same
+  MongoDB and with the same signing key. The login starts at one instance, and the test sends the way
+  back from Keycloak to the other one. The login succeeds and the browser gets the page it asked for,
+  also when the test drops every `JSESSIONID`. `ALoginAtAnOpenIdConnectProviderTest` of `container` does
+  the same with a provider played by a test server,
+- with cockpit 1.1 or later, the end of the update streams at a logout (`BE-040`): a user opens
+  `GET /gui/api/v1/updates`, `/logout` ends the stream, and its last event is `CLOSING` with the reason
+  `LOGOUT`,
 - the logout. With `Q-LOGOUT` `provider`, `/logout` deletes both cookies and sends the browser to
   the `end_session_endpoint` of Keycloak with `id_token_hint`, and the next request asks for a new
   login (`BE-032`, `AUTH-007`). With `cockpit` or `none`, the login writes no `bc-id-token`, and

@@ -305,6 +305,31 @@ that login gets no token at all. A library older than `1.0.0` answers
 `GET /gui/api/v1/app/current-user/group-hierarchy` with 404, and the overview cannot show where a
 right comes from.
 
+### What cockpit 1.1 adds
+
+The cockpit works with `1.0.0` as well. With `1.1.0` or later the generated cockpit does more:
+
+- `CLOSING` as the last event of an update stream the server ends, with the reason (`LIVE-026`,
+  `LIVE-027`),
+- `NoLongerVisible` in the update stream, and `rowHash` on each user task and case, so a row that was
+  taken away leaves a list another instance answered (`LIVE-028`, `LIVE-029`),
+- the bean `CloseUpdateStreamsAtLogout`, which ends the update streams of a user who logs out
+  (`BE-040`),
+- at most `business-cockpit.gui-sse.max-streams-per-user` update streams for one user at one instance,
+- an update stream asks every list controller what it may show when it opens (`BE-041`).
+
+With a `Q-COCKPIT-VERSION` before `1.1.0`, mark `LIVE-026` to `LIVE-029` and `BE-040` as "not chosen".
+The generated client then has no `rowHash` and no type for the two events, so code that uses them does
+not compile. The bean does not exist either. The cookie of a login in progress (`BE-039`) is code of
+the application, so it works with `1.0.0` too. `BE-041` costs nothing with `1.0.0` and saves work at the
+upgrade.
+
+Several instances behind a load balancer need sticky sessions with `1.0.0`, for complete live updates.
+From `1.1.0` on they need none, once the items above are built. The wiki has the section
+[Several instances](https://github.com/vanillabp/business-cockpit/wiki/Running-the-Business-Cockpit#several-instances).
+
+### The proof of the login
+
 The OIDC login of [backend.md](backend.md#oidc-the-default) follows the wiki page
 [Security](https://github.com/vanillabp/business-cockpit/wiki/Security) and the module `container`,
 which tests it since `1.0.0`. A chain which was copied from the wiki before writes no cookie: its
