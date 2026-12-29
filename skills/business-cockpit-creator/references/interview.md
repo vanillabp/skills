@@ -8,7 +8,7 @@ project, with the question id, as soon as the user gives it, see
 [How the interview runs](#how-the-interview-runs).
 
 Each question has an id, for example `Q-FOLLOW-UP`. The checklist
-[reference-1.0.0.md](reference-1.0.0.md) names these ids, so you can see which items depend on
+[reference-1.1.0.md](reference-1.1.0.md) names these ids, so you can see which items depend on
 which answer. Ids are never reused.
 
 1. [How the interview runs](#how-the-interview-runs)
@@ -82,7 +82,7 @@ The file has a short head and one section per question, in the order of this pag
 ```markdown
 # Interview
 
-Reference: 1.0.0
+Reference: 1.1.0
 Started: 2026-11-17
 Last answer: 2026-11-18
 UI repository: ~/work/cockpit-ui, a Git repository of its own
@@ -102,7 +102,7 @@ Not asked, because `Q-TASK-PAGE-AREAS` has no area `information`.
 With one shared Git repository the two lines of the head say so, for example
 `UI repository: ~/work/cockpit/cockpit-ui, a folder of the Git repository ~/work/cockpit`.
 
-`Reference` is the version of [reference-1.0.0.md](reference-1.0.0.md), the checklist of this
+`Reference` is the version of [reference-1.1.0.md](reference-1.1.0.md), the checklist of this
 version of the skill. A question that is not answered yet has no section. A question skipped
 because of an earlier answer gets a section that says so, with the reason.
 

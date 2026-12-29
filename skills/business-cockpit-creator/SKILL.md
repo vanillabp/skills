@@ -194,7 +194,7 @@ Before the first line of code, write `CHECKLIST.md` and the plan.
 
 Write `CHECKLIST.md` into the project:
 
-1. Copy [references/reference-1.0.0.md](references/reference-1.0.0.md) into it, with the version
+1. Copy [references/reference-1.1.0.md](references/reference-1.1.0.md) into it, with the version
    of the reference at the top. Its links point to other pages of this skill, which the project does
    not have. So turn each one into the full address below
    `https://github.com/vanillabp/skills/blob/main/skills/business-cockpit-creator/`: `interview.md`
@@ -342,8 +342,8 @@ Read them in this order. Each one builds on the one before.
    The workbench for a workflow module and the simulator behind it.
 9. [references/rough-edges.md](references/rough-edges.md)<br>
    The places where the obvious thing is the wrong thing.
-10. [references/reference-1.0.0.md](references/reference-1.0.0.md)<br>
-    The checklist of version 1.0.0. The base for `CHECKLIST.md` and for the end-to-end tests.
+10. [references/reference-1.1.0.md](references/reference-1.1.0.md)<br>
+    The checklist of version 1.1.0. The base for `CHECKLIST.md` and for the end-to-end tests.
 11. [references/working-in-stories.md](references/working-in-stories.md)<br>
     How you work so that any agent can stop and go on: the resume step, the plan in `plan/`, the
     stories from the checklist ids, the questions with their defaults, and the templates.

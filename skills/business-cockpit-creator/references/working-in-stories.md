@@ -208,7 +208,7 @@ delivery|The cockpit is released and deployed|PKG-011, PKG-012, PKG-013, PKG-024
 customer|The wishes of the customer|CUST-*
 ```
 
-Every id of [reference-1.0.0.md](reference-1.0.0.md) is in exactly one line. A later version of the
+Every id of [reference-1.1.0.md](reference-1.1.0.md) is in exactly one line. A later version of the
 reference brings its own list, with a line for each new id.
 
 The slice `conformance` has one id, but it is a large story: it builds the conformance modules of
@@ -585,7 +585,7 @@ start at `S01` again.
 # Plan
 
 Job: generate the Business Cockpit of <organisation>
-Reference: 1.0.0
+Reference: 1.1.0
 Started: 2026-11-19
 
 | Id  | Title | Status | Checklist ids | Check command |
