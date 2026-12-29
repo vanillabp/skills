@@ -316,7 +316,8 @@ The cockpit works with `1.0.0` as well. With `1.1.0` or later the generated cock
 - the bean `CloseUpdateStreamsAtLogout`, which ends the update streams of a user who logs out
   (`BE-040`),
 - at most `business-cockpit.gui-sse.max-streams-per-user` update streams for one user at one instance,
-- an update stream asks every list controller what it may show when it opens (`BE-041`).
+- an update stream asks every list controller what it may show when it opens (`BE-041`),
+- the key `business-cockpit.spa-default-file`. With `1.0.0` write its old name, `application.spa-default-file`.
 
 With a `Q-COCKPIT-VERSION` before `1.1.0`, mark `LIVE-026` to `LIVE-029` and `BE-040` as "not chosen".
 The generated client then has no `rowHash` and no type for the two events, so code that uses them does

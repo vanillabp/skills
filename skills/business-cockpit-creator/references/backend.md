@@ -1047,7 +1047,7 @@ puts every such bean into its one `RouterFunctionMapping`, and that mapping has 
 is asked before the controllers. A route `/**` there would take every `GET` of the GUI API, whatever
 `@Order` it has. Its own mapping with a late order comes after the controllers and after the routes
 under `/wm/`. So the GUI API, the login and the proxy of the workflow modules answer as before. The
-static files of the UI jar and the shell for an unknown path (`application.spa-default-file`) come
+static files of the UI jar and the shell for an unknown path (`business-cockpit.spa-default-file`) come
 after this mapping, so with the route the dev server or the nginx answers them. The route sits behind the security chain like every other path: the paths
 below `/assets/` stay open, everything else needs the login, see [The login](#the-login).
 
@@ -1163,10 +1163,8 @@ bpms-api:
   username: ${BPMS_API_USERNAME}
   password: ${BPMS_API_PASSWORD}
 
-application:
-  spa-default-file: classpath:/static/index.html
-
 business-cockpit:
+  spa-default-file: classpath:/static/index.html
   title-short: ...
   title-long: ...
   application-uri: ${COCKPIT_URI}
@@ -1194,12 +1192,13 @@ business-cockpit:
   stay as they are written, `person-picture-uri` is not turned into `personPictureUri`.
 - `business-cockpit.default-locale` is `Q-LANGUAGE-DEFAULT`, the language of a notification e-mail
   for a user who has none of their own.
-- `application.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
+- `business-cockpit.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
   With `behind` the application has the gateway route to the nginx instead, see
   [project.md](project.md#behind-the-backend-behind). Write
-  `application.spa-default-file: none` then: the nginx answers an unknown path with `index.html`, and
-  without the value the library warns at every start that it is missing. This works with cockpit 1.0
-  as well.
+  `business-cockpit.spa-default-file: none` then: the nginx answers an unknown path with `index.html`, and
+  without the value the library warns at every start that it is missing. A cockpit 1.0 knows
+  the key only as `application.spa-default-file`, with the same values. So write that name for 1.0;
+  from 1.1 on it still works, and the start names the new one.
 - `management.*` exposes the health and the endpoint of the user directory, see
   [Operations](#operations).
 - `spring.cloud.gateway.server.webmvc.trusted-proxies` is not set. Without it, a workflow module
