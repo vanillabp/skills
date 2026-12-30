@@ -352,6 +352,9 @@ http
     .csrf(AbstractHttpConfigurer::disable)
     .cors(AbstractHttpConfigurer::disable)
     .anonymous(AbstractHttpConfigurer::disable)
+    // a page of a workflow module below /wm/ may be shown in a frame of the cockpit
+    .headers(headers -> headers
+        .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
     .authorizeHttpRequests(requests -> requests
         // a later dispatch of a request that was checked already, see "When a browser goes away"
         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
@@ -394,6 +397,11 @@ http
     .addFilterAfter(new JwtRenewalFilter(properties.getJwt(), jwtMapper, updatesRequestMatcher),
         PassiveJwtSecurityFilter.class);
 ```
+
+A module may show a page of its own in a frame, a viewer for PDF files for example, and allow it with
+`X-Frame-Options: SAMEORIGIN`. Spring Security replaces this header of the module by its own value, and
+that is `DENY` by default. The frame then stays empty, and only the console of the browser says why. So
+the chain sets `sameOrigin` (`BE-042`). Another site still cannot frame the cockpit.
 
 Turn the anonymous login of Spring Security off, as the chain of `container` does. Then a request
 without a login has no authentication at all, and `GET /gui/api/v1/app/current-user` answers 401,
@@ -642,6 +650,9 @@ public SecurityFilterChain guiHttpSecurity(
         .csrf(AbstractHttpConfigurer::disable)
         .cors(AbstractHttpConfigurer::disable)
         .anonymous(AbstractHttpConfigurer::disable)
+        // a page of a workflow module below /wm/ may be shown in a frame of the cockpit
+        .headers(headers -> headers
+            .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
         .authorizeHttpRequests(requests -> requests
             // a later dispatch of a request that was checked already, see "When a browser goes away"
             .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
@@ -1135,8 +1146,8 @@ business-cockpit:
 - `application.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
   With `behind` the application has the gateway route to the nginx instead, see
   [project.md](project.md#behind-the-backend-behind). The library then warns at every start that
-  `application.spa-default-file` is missing. Leave that warning: the nginx answers an unknown path
-  with `index.html`, and a value there would point to a file the application does not have.
+  `application.spa-default-file` is missing. Write `application.spa-default-file: none`,
+  and it stays silent: the nginx answers an unknown path with `index.html`.
 - `management.*` exposes the health and the endpoint of the user directory, see
   [Operations](#operations).
 - `spring.cloud.gateway.server.webmvc.trusted-proxies` is not set. Without it, a workflow module
