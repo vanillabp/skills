@@ -16,3 +16,26 @@ who upgrades a generated user interface does this:
 
 Do this as a plan of stories, not in one go, see
 [Update jobs](working-in-stories.md#update-jobs).
+
+## The types jar moves into the UI repository
+
+An older text of reference 1.0.0 built the types jar with Java: as the module `types` of the backend
+repository, or as a project of its own. Such a project keeps working. Its `CHECKLIST.md` has
+the reference version 1.0.0 already, but it does not have the ids `PKG-072` to `PKG-076` and
+`BE-043` to `BE-045`. Take them over with the items they replace, and move the jar like this:
+
+1. In the UI repository, copy the scripts and build the jar, as
+   [The types jar](project.md#the-types-jar) says. Keep the coordinates and the Java package of
+   `Q-TYPES-JAR`, so a workflow module changes only the version.
+2. The jar now has the version of the user interface. That version must be higher than the last one
+   of the old types jar. If it is not, raise the version of the user interface first.
+3. Publish the user interface, and let one workflow module build against the new types jar.
+4. Delete the module `types`, or the project of its own, with `WriteUiUriTypes.java` and the property
+   `bc-types.registry`.
+5. With a local npm registry: move the service `verdaccio`, its volume and `verdaccio/config.yaml`
+   into the UI repository, see [The local registry](project.md#the-local-registry). Stop the old one
+   first, because both use port 4873. The new one starts empty, so run `npm run publish:snapshot`
+   again.
+6. The backend repository now has one module. You may move `application` to the root and drop the
+   parent, see [The layout](backend.md#the-layout). Nothing depends on that. If you leave it, mark
+   `BE-045` as "not chosen" and say why.

@@ -177,8 +177,8 @@ see [Planning](#planning-from-the-checklist-to-stories). The ids of the customer
 `CUST-001` and on, go into the last slice, `customer`.
 
 ```text
-project|The UI repository builds and tests itself|PKG-044, PKG-035, PKG-045, PKG-019, PKG-002, PKG-062, PKG-055, PKG-047, PKG-046, PKG-066, PKG-069, PKG-067, PKG-014, PKG-008, PKG-052, PKG-063, PKG-064, PKG-054, PKG-070, PKG-071
-backend|The backend starts and serves the user interface|BE-001, BE-035, PKG-068, BE-024, BE-025, BE-002, BE-003, BE-014, BE-028, BE-012, BE-006, BE-037, PKG-003, PKG-004, PKG-005, PKG-059, BE-031
+project|The UI repository builds and tests itself|PKG-044, PKG-035, PKG-045, PKG-019, PKG-002, PKG-062, PKG-055, PKG-047, PKG-046, PKG-076, PKG-066, PKG-069, PKG-067, PKG-014, PKG-008, PKG-052, PKG-063, PKG-064, PKG-054, PKG-070, PKG-071
+backend|The backend starts and serves the user interface|BE-001, BE-044, BE-045, BE-035, PKG-068, BE-024, BE-025, BE-002, BE-003, BE-014, BE-028, BE-012, BE-006, BE-037, PKG-003, PKG-004, PKG-005, PKG-059, BE-031
 login|A user logs in and out|BE-005, BE-042, BE-010, BE-011, BE-007, BE-008, BE-013, BE-036, BE-017, BE-026, BE-027, BE-009, AUTH-002, AUTH-003, AUTH-004, AUTH-005, AUTH-006, AUTH-008, AUTH-001, AUTH-009, AUTH-010, AUTH-007, BE-032, AUTH-011, BE-033, BE-034
 frame|The user sees the header and the menu|NAV-006, NAV-037, NAV-009, NAV-010, NAV-011, NAV-013, NAV-029, AUTH-012, NAV-031, NAV-038, NAV-032, NAV-034, I18N-001, I18N-002, I18N-004, I18N-005, I18N-006
 settings|The settings of a user are kept on the server|SET-001, SET-002, SET-004, SET-005, SET-006
@@ -204,12 +204,13 @@ rights-pictures|A clerk sees their rights and the pictures of persons|PKG-058, B
 notifications|A clerk sets up notifications and gets mails|BE-015, BE-016, TF-014, NOTI-001, NOTI-002, NOTI-003
 dev-shell|A module developer works on a form in the dev shell|PKG-034, DS-001, DS-002, DS-003, DS-028, DS-004, DS-005, DS-006, DS-027, DS-007, DS-008, DS-009, DS-010, DS-011, DS-012, DS-013, DS-014, DS-015, DS-016, DS-017, DS-018, DS-019, DS-020, DS-021, DS-022, DS-023, DS-024, DS-025, DS-026
 conformance|A module built against the VanillaBP kit loads in the cockpit|EXT-040
-delivery|The cockpit is released and deployed|PKG-011, PKG-012, PKG-013, PKG-024, PKG-025, PKG-032, PKG-036, PKG-037, PKG-038, PKG-060, PKG-061, BE-018, BE-019, BE-038, EXT-058
+delivery|The cockpit is released and deployed|PKG-011, PKG-012, PKG-013, PKG-024, PKG-025, PKG-032, PKG-036, PKG-037, PKG-038, PKG-072, PKG-073, PKG-074, PKG-075, PKG-060, PKG-061, BE-018, BE-043, BE-019, BE-038, EXT-058
 customer|The wishes of the customer|CUST-*
 ```
 
-Every id of [reference-1.0.0.md](reference-1.0.0.md) is in exactly one line. A later version of the
-reference brings its own list, with a line for each new id.
+Every id of [reference-1.0.0.md](reference-1.0.0.md) is in exactly one line, also an id marked as
+removed. The plan leaves the removed ones out, see [Planning](#planning-from-the-checklist-to-stories).
+A later version of the reference brings its own list, with a line for each new id.
 
 The slice `conformance` has one id, but it is a large story: it builds the conformance modules of
 the VanillaBP kit into `dist/conformance` and runs their test, see
@@ -591,7 +592,7 @@ Started: 2026-11-19
 | Id  | Title | Status | Checklist ids | Check command |
 |-----|-------|--------|---------------|---------------|
 | S01 | The UI repository builds and tests itself (1 of 3) | done | PKG-044, PKG-035, PKG-045, PKG-019, PKG-002, PKG-062 | `sh plan/checks/S01.sh` |
-| S02 | The UI repository builds and tests itself (2 of 3) | done | PKG-055, PKG-047, PKG-046, PKG-066, PKG-069, PKG-067 | `sh plan/checks/S02.sh` |
+| S02 | The UI repository builds and tests itself (2 of 3) | done | PKG-055, PKG-047, PKG-046, PKG-076, PKG-066, PKG-069 | `sh plan/checks/S02.sh` |
 | S17 | A clerk sees the tasks waiting for them (3 of 3) | done | COL-017, COL-018, COL-019, COL-021, BE-020, TL-033 | `sh plan/checks/S17.sh` |
 | S18 | A clerk switches between open and closed tasks and sees the counts (1 of 2) | in-progress | TL-001, TL-002, TL-003, TL-005, TL-006, TL-009 | `sh plan/checks/S18.sh` |
 | S19 | A clerk switches between open and closed tasks and sees the counts (2 of 2) | open | TL-010, TL-021, TL-026, TL-028 | `sh plan/checks/S19.sh` |
@@ -691,42 +692,21 @@ A check of a story that changes the backend repository as well:
 ```sh
 #!/bin/sh
 set -e
-ui="$(pwd)"
 backend="$(cd ../<backend repository> && pwd)"
-# start the local registry only if it does not run yet, and stop only what this script started
-if ! curl -sf http://localhost:4873/-/ping >/dev/null; then
-  (cd "$backend" && docker compose up -d verdaccio)
-  trap '(cd "$backend" && docker compose stop verdaccio)' EXIT
-  timeout 60 sh -c 'until curl -sf http://localhost:4873/-/ping >/dev/null; do sleep 2; done'
-fi
 npm ci
-npm run publish:snapshot
+npm run build
+node jars/publish-jars.mjs --local
 cd "$backend"
-test -f application/src/test/java/<package path>/LoginIT.java
+test -f src/test/java/<package path>/LoginIT.java
 mvn -B verify
 ```
 
-With Gradle (`Q-BUILD-TOOL`), the last line is `./gradlew build`. The types build reads the types
-library from the registry only, see
-[project.md](project.md#where-the-types-build-finds-the-types-library). So the script makes sure
-the registry runs and has a snapshot of this state of the UI repository, every time, before the
-backend builds. A precondition that an earlier story set up once would be gone after a restart of
-the machine or `docker compose down -v`. The script starts in the folder of the UI repository. It
-asks the local registry first. When it answers, somebody runs it already, and the script leaves it
-alone. When it does not answer, the script starts it from the backend repository, waits until it
-answers, at most a minute, and stops it again when the check ends, also when the check fails. So a
-registry the developer runs stays up, and one the check started does not stay behind. Stopping
-keeps its storage volume, so the published snapshots are still there the next time.
-Then `npm run publish:snapshot` builds the UI repository and publishes it. With `Q-HOSTING`
-`embedded` it also installs the UI jar of the snapshot into the local Maven repository, where the
-module `application` finds it, see
-[project.md](project.md#a-snapshot-of-the-ui-jar-goes-into-the-local-maven-repository). Every run
-publishes a new snapshot counter, so the script can run any number of times.
-
-With a registry of its own (`Q-NPM-SCOPE`), the script leaves out the block that asks for and
-starts the local registry, and the token of the registry has to be in the environment. The slice `backend` puts `BE-035`,
-the local registry in the `docker-compose.yaml`, right before `PKG-068`, the types build. So the
-first story that builds the backend brings the registry its check needs.
+With Gradle (`Q-BUILD-TOOL`), the last line is `./gradlew build`. The script starts in the folder of
+the UI repository. With `Q-HOSTING` `embedded` it builds the UI jar of this state of the UI
+repository and installs it into the local Maven repository, every time, before the backend builds, see
+[project.md](project.md#a-snapshot-goes-into-the-local-maven-repository). It publishes nothing, so it
+needs no npm registry. With `behind` or `in-front` the backend takes nothing from the UI repository,
+and the three lines from `npm ci` on are left out.
 
 The check of the story "Every checklist item has a passing test":
 
