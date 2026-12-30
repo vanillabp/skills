@@ -7,6 +7,8 @@ The GUI API is everything a cockpit user interface gets from the server. It live
 
 - `apis/official-gui-api/openapi/v1.yaml`, the `official-gui-api`: the lists, a user task, a case,
   the workflow modules, the notifications and the user who is logged in, `GET /app/current-user`.
+  From cockpit 1.1 on it also holds the history of a user task and of a case, and the language the
+  user picked.
 - `business-cockpit/src/main/resources/api/gui/v1.yaml`, the cockpit's own file: `GET /app/info`,
   where the rights of the user come from, the user settings and the update stream.
 
@@ -35,9 +37,11 @@ What is written here is the behaviour behind them, which neither file says.
 15. [The update stream](#the-update-stream)
 16. [How a row ended](#how-a-row-ended)
 17. [Suspended tasks and cases](#suspended-tasks-and-cases)
-18. [User settings](#user-settings)
-19. [What the cockpit serves](#what-the-cockpit-serves)
-20. [How the server is held to this](#how-the-server-is-held-to-this)
+18. [The history of a task and a case](#the-history-of-a-task-and-a-case)
+19. [User settings](#user-settings)
+20. [The language of the user](#the-language-of-the-user)
+21. [What the cockpit serves](#what-the-cockpit-serves)
+22. [How the server is held to this](#how-the-server-is-held-to-this)
 
 ## Generating the client
 
@@ -301,8 +305,10 @@ The endpoints, all relative to the base path:
 | `OPTIONS /workflow`                                                      | suggestions for a search field over cases                                                                        |
 | `GET /workflow/{id}`                                                     | one case                                                                                                         |
 | `POST /workflow/{id}/usertasks`                                          | the user tasks of a case                                                                                         |
+| `GET /usertask/{id}/history`, `GET /workflow/{id}/history`               | one page of the history of a user task or a case, from cockpit 1.1 on                                            |
 | `GET /workflow-module`, `GET /workflow-module/{id}`                      | the workflow modules the user may see                                                                            |
 | `GET /notifications/media`, `/config`, `/recipient-config`, `/workflows` | the notification settings of the user; `PUT` on `/config` and `/recipient-config/{mediumType}` stores them       |
+| `PUT /app/current-user/language`                                         | store the language the user picked, from cockpit 1.1 on                                                          |
 | `GET /app/info`, `GET /app/current-user`                                 | the application and the user                                                                                     |
 | `GET /app/current-user/group-hierarchy`                                  | where each group and right of the user comes from, see `behaviour.md`                                            |
 | `GET /app/current-user/settings/{key}`, `PUT` on the same path           | read and write one entry of `customSettings`                                                                     |
@@ -757,6 +763,12 @@ What your user interface does about it:
   Otherwise a change the request causes falls into the gap.
 - Whatever was missed in a gap comes back through the `RELOAD` of the new stream.
 
+From cockpit 1.1 on, a stream whose browser reads nothing any more ends once more than 1,000
+events wait for it. It ends without a word, because nothing can be written to it any more. So the
+browser sees a lost connection, connects again as above, and the new stream starts with a
+`RELOAD`. A browser which is only slow loads its lists again after a mass change, instead of
+getting each change.
+
 The other end goes away as well. When the user closes the tab, the server notices it only when it
 writes the next event or ping, and that write fails. A backend the skill creates keeps this out of
 its log, see [backend.md](backend.md#when-a-browser-goes-away).
@@ -794,6 +806,38 @@ backend, not from the cockpit. See [behaviour.md](behaviour.md#suspended-tasks) 
 interface does, and
 [behaviour.md](behaviour.md#ended-and-suspended-tasks-in-a-selection) for a selection.
 
+## The history of a task and a case
+
+From cockpit 1.1 on, the cockpit writes down who did what with a user task or a case, and when.
+A cockpit 1.0 has none of this, see
+[rough-edges.md](rough-edges.md#what-needs-a-newer-cockpit). A task or a case which is older than
+the update has no entries about the time before.
+
+`GET /usertask/{id}/history` and `GET /workflow/{id}/history` answer one page of entries, the newest
+first. A page has 100 entries, or the number in `pageSize`, from 1 to 1,000. `pageNumber` counts
+from 0. Any other value is answered with 400. The history is no field of the task or the case, and
+no list loads it, because it grows without a limit.
+
+- Whoever sees the task or the case sees its history. There is no right of its own for it. Who does
+  not see it gets 404, the same answer as an unknown id.
+- The history of a case also holds the entries of its user tasks, unless the request says
+  `includeUserTasks=false`. Only the tasks count which `POST /workflow/{id}/usertasks` with
+  `llatcup=true` shows to the user.
+- `what` says what happened, for example `CLAIMED`, `NOTE_SET`, `CREATED` or `ENDED`. The OpenAPI
+  file lists every value and what it means. Show each one as a sentence of your own in the language
+  of the user. A later version may add a value, so show an entry with an unknown value by its
+  fields.
+- `changes` says what changed, field by field: `before` and `after` for a field with one value,
+  `added` and `removed` for a list, and only `changed` for the business data. For
+  `ADDED_BY_THE_WORKFLOW_MODULE` the workflow module wrote the text itself, in `texts`, one text per
+  language.
+- `by` names a person by their id. Look up the name as you do for the assignee.
+- `at` is exact to the microsecond. Keep the order of the answer and never sort again. A `Date` in
+  JavaScript holds only milliseconds, so your own sorting would mix entries which are in the right
+  order already.
+- The update stream has no event for a new entry. It reports the change the entry is about. So a
+  page which shows the history loads it again when it reads its task or case again.
+
 ## User settings
 
 The cockpit gives the user a map `customSettings` and has endpoints that read and write one entry
@@ -811,6 +855,19 @@ Your user interface talks to these endpoints through one global settings service
 [behaviour.md](behaviour.md#user-settings). No other code calls them. The dev shell simulator answers
 the current user but has no settings, so in a dev shell the service keeps the settings in memory
 only.
+
+## The language of the user
+
+From cockpit 1.1 on, the language the user picked is no setting. `PUT /app/current-user/language`
+stores it, with the body `{ "language": "de" }`. The value is a language tag like `de` or `de-AT`,
+and a value which is no language tag is answered with 400. `null` takes the choice back.
+`GET /app/current-user` returns the choice in the field `language`, and leaves the field out if the
+user picked none. The cockpit writes the notification e-mails of the user in this language. Without
+a choice they come in `business-cockpit.default-locale`. The cockpit does not guess the language
+from the request. The dev shell simulator answers both paths and keeps the language in memory.
+
+A cockpit 1.0 has no such path. There the language stays a user setting, and the mails always come
+in the default language.
 
 ## What the cockpit serves
 

@@ -295,6 +295,16 @@ release from Maven Central. Version `1.0.0` brings:
 Against an older cockpit the generated client lacks these endpoints and fields, and the build
 fails. That is on purpose: better a failed build than a user interface that guesses.
 
+Version 1.1 adds more. Until it is released, it is the snapshot of `main`. A user interface
+generated against 1.0 has none of it, so use it only when `Q-COCKPIT-VERSION` is 1.1 or later:
+
+- the history of a user task and of a case, `GET /usertask/{id}/history` and
+  `GET /workflow/{id}/history`, see [gui-api.md](gui-api.md#the-history-of-a-task-and-a-case),
+- the language of the user, stored with `PUT /app/current-user/language` and returned in `language`
+  of `GET /app/current-user`, see [gui-api.md](gui-api.md#the-language-of-the-user),
+- an update stream whose browser reads nothing ends once more than 1,000 events wait for it, see
+  [gui-api.md](gui-api.md#when-a-stream-ends).
+
 The last five points matter for a backend the skill creates, not for the user interface. Since
 `1.0.0` the library brings no login: the two security chains and the bean `userDetailsProvider` are
 the application's, and the generated backend writes all three itself, see

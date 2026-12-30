@@ -60,6 +60,12 @@ reports on its own. Your business code only has to fill in what a list column sh
 - [Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks)
   is the page you come back to: the provider methods, the business data which fills a column,
   who may see a module, and how to report a change your own code made.
+- From cockpit 1.1 on, the cockpit keeps a history of every user task and case. Your code can add
+  an entry of its own, for example "Credit check done", with `addToWorkflowHistory` and
+  `addToUserTaskHistory` of `BusinessCockpitService`. The Javadoc of
+  [`BusinessCockpitService`](https://github.com/vanillabp/business-cockpit-spi-for-java/blob/main/src/main/java/io/vanillabp/spi/cockpit/BusinessCockpitService.java)
+  and the cockpit's [`UPGRADE.md`](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md)
+  say how, and what to update first.
 - [Templates](https://github.com/vanillabp/business-cockpit/wiki/Templates) renders the title and
   the search text of a task, per language.
 - [Configuration](https://github.com/vanillabp/business-cockpit/wiki/Configuration) lists every key

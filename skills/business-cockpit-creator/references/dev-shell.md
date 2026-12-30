@@ -409,6 +409,11 @@ default order is `createdAt` descending. It also answers the user who is logged 
 registered workflow modules, and the notification settings under `/notifications`. It offers no
 medium, because it sends nothing, and it keeps the settings in memory only.
 
+From cockpit 1.1 on, the simulator also answers `PUT /app/current-user/language` and keeps the
+language in memory. It answers the history of a user task and of a case with entries it makes up,
+one of nearly every kind, in the names of the configured users. It records nothing but the entries
+a workflow module adds itself, and it keeps those in memory only.
+
 Towards the workflow module, it speaks the BPMS API under `/bpms/api/v1_1`. A workflow module
 registers there, and its reports about user tasks and cases come in there, the same as with the
 cockpit. Version 1 under `/bpms/api/v1` gets a 404. The cockpit itself still answers it, see

@@ -1945,7 +1945,10 @@ interview asks whether the user can switch the language (`Q-LANGUAGE-SWITCH`).
 The languages on offer come from the backend. `GET /app/info` returns `additionalProperties`, which
 the application fills from `business-cockpit.additional-properties`, for example
 `languages: en,de` (`Q-LANGUAGES`), see [gui-api.md](gui-api.md#the-endpoints). The switch sits in
-the menu, below the menu entries. The choice is a user setting, see [User settings](#user-settings).
+the menu, below the menu entries. Against cockpit 1.0 the choice is a user setting, see
+[User settings](#user-settings). From cockpit 1.1 on, store it with `PUT /app/current-user/language`
+instead and read it from `language` of `GET /app/current-user`, so the e-mails of the user come in
+the same language, see [gui-api.md](gui-api.md#the-language-of-the-user).
 
 The texts are in separate files, one per language. None is written into the code.
 
