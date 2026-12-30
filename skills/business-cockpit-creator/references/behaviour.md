@@ -1321,6 +1321,30 @@ One rule holds for the page of a user task and the page of a case alike: long co
 its own area, the application header stays in place, and the content of a page never breaks the
 frame of the cockpit.
 
+### The history (`Q-HISTORY`)
+
+From cockpit 1.1 on, a button in the application header of an open task opens a panel with the history
+of the task (`TF-046`). The page of a case has the same button and the same panel for the history of the
+case (`WP-016`). The panel is the cockpit's and not the module's, so it looks the same for every kind of
+task. [gui-api.md](gui-api.md#the-history) says what the server answers.
+
+- The newest entry is at the top. Keep the order of the answer (`TF-048`).
+- An entry reads as a sentence: "Jane Doe claimed the task, 10 January 2027, 09:00". Each value of `what`
+  has its sentence in every language file. An entry with a `what` you do not know shows its fields
+  (`TF-050`).
+- An entry names a person by the user id only. Take the name of the assignee or of a candidate user with
+  that id. When nobody there has it, show the user id. For an entry of a workflow module, `initiator`
+  is the person.
+- A note shows its old and its new text (`TF-047`). The business data shows only that it changed.
+- An entry a workflow module added shows its text in the language of the user, or in the first language
+  it has (`WP-017`).
+- In the history of a case, an entry of a user task names this task (`WP-016`). Take the title from
+  `POST /workflow/{id}/usertasks`.
+- The panel loads the next page when the user scrolls to its end. It loads the history again whenever
+  the page reads the task or the case again, so it needs no event of its own (`TF-049`).
+
+With cockpit 1.0 there is no history, so the header has no button for it.
+
 ### The barrier
 
 If claiming is hard (`Q-CLAIM`), the cockpit lays a barrier over the areas of the page until the
@@ -1919,10 +1943,13 @@ remembers it. Examples:
 
 |                         Setting                         | Explicit or implicit  |
 |---------------------------------------------------------|-----------------------|
-| the language                                            | explicit, in the menu |
+| the language, with cockpit 1.0 only                     | explicit, in the menu |
 | the primary filter last chosen                          | implicit              |
 | the width of a column the user resized                  | implicit              |
 | the order or the hidden state of columns, where offered | implicit              |
+
+From cockpit 1.1 on the language is no entry of `customSettings`. The cockpit writes the mails of the user in
+it, so it has a path of its own, see [Language and texts](#language-and-texts).
 
 The generated user interface has one global settings service for this. Every part of it that keeps
 a setting uses the service, and nothing else calls the endpoints. The service:
@@ -1948,7 +1975,19 @@ interview asks whether the user can switch the language (`Q-LANGUAGE-SWITCH`).
 The languages on offer come from the backend. `GET /app/info` returns `additionalProperties`, which
 the application fills from `business-cockpit.additional-properties`, for example
 `languages: en,de` (`Q-LANGUAGES`), see [gui-api.md](gui-api.md#the-endpoints). The switch sits in
-the menu, below the menu entries. The choice is a user setting, see [User settings](#user-settings).
+the menu, below the menu entries.
+
+When the user picks a language, the user interface stores it with `PUT /app/current-user/language`
+(`I18N-009`). At the start it takes `language` from `GET /app/current-user`, and `Q-LANGUAGE-DEFAULT` when
+the field is missing. If the user picked a language tag the user interface does not offer, such as `de-AT`,
+take the offered language it starts with. An entry "default language", where the menu has one, sends
+`null`. The cockpit writes the notification mails of the user in the chosen language (`NOTI-004`), see
+[gui-api.md](gui-api.md#the-language-of-the-user).
+
+With cockpit 1.0 the choice is a user setting, see [User settings](#user-settings), and every mail comes in
+the default language. A user interface which kept it there and moves to cockpit 1.1 does this once per
+user: when `GET /app/current-user` has no `language` and the old setting has a value, it sends this value to
+the new path and deletes the old setting.
 
 The texts are in separate files, one per language. None is written into the code.
 
@@ -1974,8 +2013,8 @@ see [The longest list](#the-longest-list-q-max-list-entries). Keep one formatter
 formatter of the framework that needs locale data registered at the start, or that does not follow
 a switch of the language at runtime, is not enough. Angular's `DecimalPipe` is one of them.
 
-The server has the key `business-cockpit.default-locale`. It does not set the language of the user
-interface.
+The server has the key `business-cockpit.default-locale`. It is the language of the mails to a user who
+picked none. It does not set the language of the user interface.
 
 ## Extension points
 

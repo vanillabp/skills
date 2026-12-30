@@ -663,7 +663,7 @@ The page needs no rule in `authorizeHttpRequests`: Spring Security's `LogoutFilt
 `/logout` before the chain asks for a login. With CSRF turned off, as in this chain, it takes a
 `GET` as well, so the plain link of the menu works. Write the page in the language of
 `Q-LANGUAGE-DEFAULT`, the language the user interface starts in (`I18N-002`). The language the user
-chose is a setting of the user, but the handler does not know the user: `LogoutFilter` runs before
+chose is stored at the cockpit, but the handler does not know the user: `LogoutFilter` runs before
 `PassiveJwtSecurityFilter` has read the cookie of the cockpit. A browser which logged in before the
 answer changed from `provider` may still hold the cookie `bc-id-token`. It does no harm: nothing
 reads it, and it ends with the browser session.
@@ -1194,7 +1194,7 @@ business-cockpit:
   commas, as `languages` is. The user interface puts the entries in the order it needs. The keys
   stay as they are written, `person-picture-uri` is not turned into `personPictureUri`.
 - `business-cockpit.default-locale` is `Q-LANGUAGE-DEFAULT`, the language of a notification e-mail
-  for a user who has none of their own.
+  for a user who picked none. With cockpit 1.0 nobody can pick one, so it is the language of every mail.
 - `business-cockpit.spa-default-file` and the static locations only matter for `Q-HOSTING` `embedded`.
   With `behind` the application has the gateway route to the nginx instead, see
   [project.md](project.md#behind-the-backend-behind). Write

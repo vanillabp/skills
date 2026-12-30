@@ -317,11 +317,15 @@ The cockpit works with `1.0.0` as well. With `1.1.0` or later the generated cock
   (`BE-040`),
 - at most `business-cockpit.gui-sse.max-streams-per-user` update streams for one user at one instance,
 - an update stream asks every list controller what it may show when it opens (`BE-041`),
+- the history of each user task and case (`Q-HISTORY`, `TF-046` to `TF-050`, `WP-016`, `WP-017`),
+- `PUT /app/current-user/language`, so the notification mails come in the language the user picked
+  (`I18N-009`, `NOTI-004`),
 - the key `business-cockpit.spa-default-file`. With `1.0.0` write its old name, `application.spa-default-file`.
 
-With a `Q-COCKPIT-VERSION` before `1.1.0`, mark `LIVE-026` to `LIVE-029` and `BE-040` as "not chosen".
-The generated client then has no `rowHash` and no type for the two events, so code that uses them does
-not compile. The bean does not exist either. The cookie of a login in progress (`BE-039`) is code of
+With a `Q-COCKPIT-VERSION` before `1.1.0`, mark `LIVE-026` to `LIVE-029`, `BE-040`, `TF-046` to `TF-050`,
+`WP-016`, `WP-017`, `I18N-009` and `NOTI-004` as "not chosen". The generated client then has no `rowHash`, no
+type for the two events and no method for the history and the language, so code that uses them does not
+compile. The bean does not exist either. The cookie of a login in progress (`BE-039`) is code of
 the application, so it works with `1.0.0` too. `BE-041` costs nothing with `1.0.0` and saves work at the
 upgrade.
 

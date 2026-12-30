@@ -35,9 +35,11 @@ What is written here is the behaviour behind them, which neither file says.
 15. [The update stream](#the-update-stream)
 16. [How a row ended](#how-a-row-ended)
 17. [Suspended tasks and cases](#suspended-tasks-and-cases)
-18. [User settings](#user-settings)
-19. [What the cockpit serves](#what-the-cockpit-serves)
-20. [How the server is held to this](#how-the-server-is-held-to-this)
+18. [The history](#the-history)
+19. [User settings](#user-settings)
+20. [The language of the user](#the-language-of-the-user)
+21. [What the cockpit serves](#what-the-cockpit-serves)
+22. [How the server is held to this](#how-the-server-is-held-to-this)
 
 ## Generating the client
 
@@ -282,31 +284,33 @@ interceptors as the first one. Then pass it to the API class: `new OfficialTaskl
 
 The endpoints, all relative to the base path:
 
-|                                   Call                                   |                                                     What for                                                     |
-|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
-| `POST /usertask`                                                         | one page of the task list                                                                                        |
-| `PUT /usertask`                                                          | the same query as an update, see below                                                                           |
-| `OPTIONS /usertask`                                                      | suggestions for a search field over user tasks                                                                   |
-| `GET /usertask/{id}`                                                     | one user task, with `markAsRead` also marked as read                                                             |
-| `PATCH /usertask/{id}/claim`, `PATCH /usertask/claim`                    | set the assignee, with `unclaim=true` give it back; 409 for an ended task, 400 to give back another user's task  |
-| `PATCH /usertask/{id}/assign`, `PATCH /usertask/assign`                  | add a person as candidate user, with `unassign=true` remove them; 409 for an ended task, 400 for an unknown user |
-| `PATCH /usertask/{id}/mark-as-read`, `PATCH /usertask/mark-as-read`      | mark as read, with `unread=true` take it back                                                                    |
-| `PATCH /usertask/{id}/follow-up-date`                                    | set or delete the follow-up date                                                                                 |
-| `PATCH /usertask/{id}/note`, `PATCH /usertask/note`                      | set, change or clear the note of a user task or of several                                                       |
-| `PATCH /workflow/{id}/note`, `PATCH /workflow/note`                      | set, change or clear the note of a case or of several                                                            |
-| `POST /usertask/count`, `POST /workflow/count`                           | the number of rows of several lists, for the counts                                                              |
-| `POST /user`                                                             | search users, to propose a task to a person                                                                      |
-| `POST /workflow`                                                         | one page of the case list                                                                                        |
-| `PUT /workflow`                                                          | the same query as an update                                                                                      |
-| `OPTIONS /workflow`                                                      | suggestions for a search field over cases                                                                        |
-| `GET /workflow/{id}`                                                     | one case                                                                                                         |
-| `POST /workflow/{id}/usertasks`                                          | the user tasks of a case                                                                                         |
-| `GET /workflow-module`, `GET /workflow-module/{id}`                      | the workflow modules the user may see                                                                            |
-| `GET /notifications/media`, `/config`, `/recipient-config`, `/workflows` | the notification settings of the user; `PUT` on `/config` and `/recipient-config/{mediumType}` stores them       |
-| `GET /app/info`, `GET /app/current-user`                                 | the application and the user                                                                                     |
-| `GET /app/current-user/group-hierarchy`                                  | where each group and right of the user comes from, see `behaviour.md`                                            |
-| `GET /app/current-user/settings/{key}`, `PUT` on the same path           | read and write one entry of `customSettings`                                                                     |
-| `GET /updates`                                                           | the update stream, see below                                                                                     |
+|                                   Call                                   |                                                      What for                                                      |
+|--------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| `POST /usertask`                                                         | one page of the task list                                                                                          |
+| `PUT /usertask`                                                          | the same query as an update, see below                                                                             |
+| `OPTIONS /usertask`                                                      | suggestions for a search field over user tasks                                                                     |
+| `GET /usertask/{id}`                                                     | one user task, with `markAsRead` also marked as read                                                               |
+| `PATCH /usertask/{id}/claim`, `PATCH /usertask/claim`                    | set the assignee, with `unclaim=true` give it back; 409 for an ended task, 400 to give back another user's task    |
+| `PATCH /usertask/{id}/assign`, `PATCH /usertask/assign`                  | add a person as candidate user, with `unassign=true` remove them; 409 for an ended task, 400 for an unknown user   |
+| `PATCH /usertask/{id}/mark-as-read`, `PATCH /usertask/mark-as-read`      | mark as read, with `unread=true` take it back                                                                      |
+| `PATCH /usertask/{id}/follow-up-date`                                    | set or delete the follow-up date                                                                                   |
+| `PATCH /usertask/{id}/note`, `PATCH /usertask/note`                      | set, change or clear the note of a user task or of several                                                         |
+| `PATCH /workflow/{id}/note`, `PATCH /workflow/note`                      | set, change or clear the note of a case or of several                                                              |
+| `POST /usertask/count`, `POST /workflow/count`                           | the number of rows of several lists, for the counts                                                                |
+| `POST /user`                                                             | search users, to propose a task to a person                                                                        |
+| `POST /workflow`                                                         | one page of the case list                                                                                          |
+| `PUT /workflow`                                                          | the same query as an update                                                                                        |
+| `OPTIONS /workflow`                                                      | suggestions for a search field over cases                                                                          |
+| `GET /workflow/{id}`                                                     | one case                                                                                                           |
+| `POST /workflow/{id}/usertasks`                                          | the user tasks of a case                                                                                           |
+| `GET /usertask/{id}/history`, `GET /workflow/{id}/history`               | from cockpit 1.1 on: one page of the history, the newest entry first, see [The history](#the-history)              |
+| `GET /workflow-module`, `GET /workflow-module/{id}`                      | the workflow modules the user may see                                                                              |
+| `GET /notifications/media`, `/config`, `/recipient-config`, `/workflows` | the notification settings of the user; `PUT` on `/config` and `/recipient-config/{mediumType}` stores them         |
+| `PUT /app/current-user/language`                                         | from cockpit 1.1 on: store the language the user picked, see [The language of the user](#the-language-of-the-user) |
+| `GET /app/info`, `GET /app/current-user`                                 | the application and the user                                                                                       |
+| `GET /app/current-user/group-hierarchy`                                  | where each group and right of the user comes from, see `behaviour.md`                                              |
+| `GET /app/current-user/settings/{key}`, `PUT` on the same path           | read and write one entry of `customSettings`                                                                       |
+| `GET /updates`                                                           | the update stream, see below                                                                                       |
 
 The last four rows are in the cockpit's own file, all the others in the `official-gui-api`. They
 exist only under `/gui/api/v1`, not under the other two base paths.
@@ -844,6 +848,41 @@ backend, not from the cockpit. See [behaviour.md](behaviour.md#suspended-tasks) 
 interface does, and
 [behaviour.md](behaviour.md#ended-and-suspended-tasks-in-a-selection) for a selection.
 
+## The history
+
+From cockpit 1.1 on the server keeps a history of every user task and every case (`Q-HISTORY`).
+`GET /usertask/{id}/history` and `GET /workflow/{id}/history` answer it in pages, the newest entry
+first. `pageNumber` counts from 0, and `pageSize` goes from 1 to 1,000, 100 by default. Any other
+number gets 400. An unknown id gets 404, and so does a task or a case the user may not see. A cockpit
+1.0 has neither path.
+
+The history of a case also holds the entries of its user tasks, of those the user could work on. With
+`includeUserTasks=false` it holds the entries of the case only.
+
+Each entry has:
+
+- `at`, the time, to the microsecond,
+- `by`, who did it: `kind` is `USER`, `WORKFLOW_MODULE` or `SYSTEM`, and `id` is the id of the user or of
+  the module. For a report of a module, `initiator` is the id of the user who caused it, if the module
+  named one,
+- `what`, what happened, for example `CLAIMED`, `NOTE_SET` or `ENDED`. The OpenAPI file lists the values.
+  A later version may add one,
+- `entity` (`UserTask` or `Workflow`) and `entityId`, what the entry is about,
+- `changes`, field by field. A field with one value has `before` and `after`. A field with a list has
+  `added` and `removed`. `details`, the business data, has only `changed`. Every value is a text: an id
+  for a person or a group, an ISO-8601 moment for a date. A title has one change per language, with the
+  language after a dot, like `title.en`,
+- `texts`, a text per language, only for `ADDED_BY_THE_WORKFLOW_MODULE`. A workflow module adds such an
+  entry itself, for example "Credit check done".
+
+The server has sorted the entries. Keep the order you got, also when you add the next page, and do not
+sort again. A date in JavaScript holds milliseconds, so a sort of your own mixes entries which were in
+the right order (`TF-048`).
+
+The history starts with the update of the cockpit to 1.1. An older task or case has no entry about the
+time before. Reading a task leaves no entry. The update stream has no event for a new entry. It reports
+the change the entry is about.
+
 ## User settings
 
 The cockpit gives the user a map `customSettings` and has endpoints that read and write one entry
@@ -861,6 +900,21 @@ Your user interface talks to these endpoints through one global settings service
 [behaviour.md](behaviour.md#user-settings). No other code calls them. The dev shell simulator answers
 the current user but has no settings, so in a dev shell the service keeps the settings in memory
 only.
+
+## The language of the user
+
+From cockpit 1.1 on the language a user picked is no entry of `customSettings`. The cockpit writes the
+notification mails of the user in it, so it has a path of its own in the `official-gui-api`:
+
+- `PUT /app/current-user/language` stores it, with the body `{ "language": "de" }`. The value is a
+  language tag (BCP 47) such as `de` or `de-AT`. `null` takes the choice back. The answer is 204. A value
+  which is no language tag, such as `german`, gets 400.
+- `GET /app/current-user` returns it in the field `language`. The field is missing if the user picked
+  none.
+
+The cockpit does not take the language from the user directory or from the browser. A cockpit 1.0 has
+neither the path nor the field. There the choice stays a user setting, and all mails come in
+`business-cockpit.default-locale`.
 
 ## What the cockpit serves
 

@@ -126,7 +126,7 @@ checklist, or from a part of it, and the list orders them from the inside out:
 2. Then the core: the frame, the task list with its status line, and the actions on a task. A
    clerk logs in and sees the tasks waiting for them.
 3. Then one more thing per slice: search, very many tasks, the parts of the modules, the page of a
-   task, the case list, the page of a case, live updates.
+   task, the case list, the page of a case, live updates, the history of a task and a case.
 4. Cross-cutting things last: extension points, language, the rights, notifications, the dev
    shells, the conformance test of the VanillaBP kit and the delivery.
 
@@ -198,10 +198,11 @@ barrier|A clerk claims a task before working on it, and a suspended task waits|T
 case-list|A clerk looks up a case in the case list|NAV-003, WL-001, WL-002, WL-003, WL-004, WL-005, WL-006, WL-007, WL-008, WL-009, WL-010, WL-011, WL-012, WL-013, WL-014, TF-024
 case-page|A clerk opens the page of a case|NAV-004, TF-013, WP-001, WP-003, WP-007, WP-008, WP-009, WP-010, WP-011, WP-012, WP-014, WP-015
 live|A clerk sees changes without a reload|TF-011, TF-037, LIVE-001, LIVE-002, LIVE-003, LIVE-004, LIVE-005, LIVE-006, LIVE-007, LIVE-008, LIVE-009, LIVE-010, LIVE-011, LIVE-012, LIVE-013, LIVE-014, LIVE-015, LIVE-016, LIVE-017, LIVE-018, LIVE-019, LIVE-020, LIVE-021, LIVE-022, LIVE-023, LIVE-024, LIVE-025, LIVE-026, LIVE-027, LIVE-028, LIVE-029, BE-040, ACT-017
+history|A clerk sees who did what with a task or a case|TF-046, TF-047, TF-048, TF-049, TF-050, WP-016, WP-017
 extension-points|A module adds pages, dialogs, buttons and charts of its own|BE-030, NAV-005, NAV-033, NAV-007, NAV-008, NAV-017, NAV-018, EXT-012, EXT-013, EXT-014, EXT-017, EXT-018, EXT-023, EXT-060, EXT-024, EXT-039, EXT-042
-language|A clerk works in their language, in every browser|NAV-014, NAV-015, NAV-016, NAV-028, SET-003, I18N-003, I18N-008
+language|A clerk works in their language, in every browser|NAV-014, NAV-015, NAV-016, NAV-028, SET-003, I18N-003, I18N-008, I18N-009
 rights-pictures|A clerk sees their rights and the pictures of persons|PKG-058, BE-021, BE-022, BE-023, BE-029, NAV-019, NAV-020, NAV-021, NAV-022, NAV-023, NAV-024, NAV-025, NAV-026, NAV-027, NAV-030, NAV-035, NAV-036
-notifications|A clerk sets up notifications and gets mails|BE-015, BE-016, TF-014, NOTI-001, NOTI-002, NOTI-003
+notifications|A clerk sets up notifications and gets mails|BE-015, BE-016, TF-014, NOTI-001, NOTI-002, NOTI-003, NOTI-004
 dev-shell|A module developer works on a form in the dev shell|PKG-034, DS-001, DS-002, DS-003, DS-028, DS-004, DS-005, DS-006, DS-027, DS-007, DS-008, DS-009, DS-010, DS-011, DS-012, DS-013, DS-014, DS-015, DS-016, DS-017, DS-018, DS-019, DS-020, DS-021, DS-022, DS-023, DS-024, DS-025, DS-026
 conformance|A module built against the VanillaBP kit loads in the cockpit|EXT-040
 delivery|The cockpit is released and deployed|PKG-011, PKG-012, PKG-013, PKG-024, PKG-025, PKG-032, PKG-036, PKG-037, PKG-038, PKG-072, PKG-073, PKG-074, PKG-075, PKG-060, PKG-061, BE-018, BE-043, BE-019, BE-038, EXT-058
@@ -224,6 +225,10 @@ Mark as read or unread, follow-up and propose never become buttons or menus in a
 and give back, removing a candidate and the note sit in the cells of a row, see
 [behaviour.md](behaviour.md#the-tools-and-the-look-of-a-list). A row tool built early would have
 to go again in a later story.
+
+The slice `history` comes after `task-page`, `case-page` and `live`: it needs both pages, and the
+history loads again when an update event makes the page read its record again. With a cockpit 1.0 none
+of its ids applies, so the script cuts no story from it.
 
 `TF-024` is in the slice `case-list`, not in `task-tab`: it clicks the title of a case, and the
 case list brings the first title of a case.
