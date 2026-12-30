@@ -68,6 +68,11 @@ request runs it as well. The rule is in [`AGENTS.md`](./AGENTS.md), under `The f
 limits`. This repository has no other build. So these two commands and your own reading are the
 whole check.
 
+The files below `skills/business-cockpit-creator/assets/jars` are the exception. A generated project
+copies them unchanged, and they write a Java class file without a JDK. After a change there, compile
+the source they write with `javac --release 17`, compare both class files with `javap -v -p`, and load
+the written one with `java -Xverify:all`.
+
 Then try the skill. Install it into a scratch project the way [`README.md`](./README.md)
 describes. Give the agent a task the skill is meant for, and see whether it loads by itself. If
 a skill only works when you name it by hand, its description has a problem.

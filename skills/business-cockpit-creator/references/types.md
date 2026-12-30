@@ -19,8 +19,7 @@ module is in these two packages. Nothing else is. Apart from them, the cockpit a
 meet through DOM events.
 
 For the Java side of a workflow module there is the types jar with the constants of `ui-uri-type`.
-It is generated from the list in the types library, by the Java build of `Q-BUILD-TOOL`, Maven or
-Gradle, see
+It is generated from the list in the types library, by the npm build of the UI repository, see
 [project.md](project.md#the-types-jar).
 
 1. [The VanillaBP kit is the minimum](#the-vanillabp-kit-is-the-minimum)
@@ -70,7 +69,7 @@ your cockpit with the example modules of the VanillaBP kit, see
 The two VanillaBP packages are on npmjs.com, as pre-release versions until version 1.0 is
 published. The packages of the generated user interface go to the registry of `Q-NPM-SCOPE`. When
 the organisation has no registry of its own yet, they go to a local Verdaccio registry of the
-backend repository, which keeps the organisation's scope and passes every other package through
+UI repository, which keeps the organisation's scope and passes every other package through
 from npmjs.com, see [project.md](project.md#the-local-registry).
 
 ## Data from the GUI API

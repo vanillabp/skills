@@ -6,18 +6,15 @@ The skill fills two repositories, and each one needs only one build tool.
 
 - The UI repository is one npm repository with npm workspaces. Every npm package of the cockpit is
   a workspace of it: the types library, the module kit, the module host, the theme, the user
-  interface and the dev shells. It also builds the UI jar and an nginx image. It has no `pom.xml`,
-  and its build needs no Java.
+  interface and the dev shells. It also builds the UI jar, the types jar and an nginx image. It has
+  no `pom.xml`, and its build needs no Java.
 - The backend repository is built with the Java build tool of the interview (`Q-BUILD-TOOL`),
-  Maven or Gradle. When the skill creates it (`Q-BACKEND`), it has two modules: `types`, which
-  builds the types jar for the workflow modules, and `application`, the cockpit application on the
-  `business-cockpit` library. With Maven they sit below a parent `pom.xml`, with Gradle below a
-  `settings.gradle.kts`. The application pulls the UI jar as an ordinary dependency. The repository
-  has no `package.json`. See [backend.md](backend.md).
+  Maven or Gradle. When the skill creates it (`Q-BACKEND`), it is one project: the cockpit
+  application on the `business-cockpit` library, without modules and without a parent. The
+  application pulls the UI jar as an ordinary dependency. The repository has no `package.json`. See
+  [backend.md](backend.md).
 
-When the organisation keeps a backend of its own and the skill creates none, the types jar comes
-from a small project of its own instead, the types module, built with the same tool, see
-[The types jar](#the-types-jar).
+When the organisation keeps a backend of its own, the skill fills only the UI repository.
 
 Many companies run build agents that have either npm or a Java build tool, not both. Many also
 treat a build that downloads a second tool chain later, like `frontend-maven-plugin` or the Gradle
@@ -33,10 +30,10 @@ answers of `Q-BUILD-TOOL`.
 2. [The npm workspaces](#the-npm-workspaces)
 3. [The user interface bundle](#the-user-interface-bundle)
 4. [The UI jar](#the-ui-jar)
-5. [Uploading the UI jar into the Maven repository](#uploading-the-ui-jar-into-the-maven-repository)
-6. [The nginx image](#the-nginx-image)
-7. [The backend repository](#the-backend-repository)
-8. [The types jar](#the-types-jar)
+5. [The types jar](#the-types-jar)
+6. [Uploading the jars into the Maven repository](#uploading-the-jars-into-the-maven-repository)
+7. [The nginx image](#the-nginx-image)
+8. [The backend repository](#the-backend-repository)
 9. [Testing without Java](#testing-without-java)
 10. [The types library](#the-types-library)
 11. [The module kit](#the-module-kit)
@@ -73,8 +70,14 @@ scripts/
   publish-snapshot.mjs        publishes a snapshot with the next counter
   publish-release.mjs         publishes a release version as it is
 jars/
-  build-jars.mjs              builds the UI jar
+  build-jars.mjs              builds the UI jar and the types jar
+  types-jar.mjs               what lies in the types jar and in its sources jar
+  java-constants.mjs          writes the Java class of the types jar, without a JDK
+  types-jar.test.mjs          reads the constants back and compares them with ui-uri-types.json
   publish-jars.mjs            uploads a release into the Maven repository, installs a snapshot locally
+docker-compose.yaml           the local npm registry, when there is no registry of its own
+verdaccio/
+  config.yaml                 its configuration, see The local registry
 docker/
   Dockerfile                  the nginx image for a separate deployment
   nginx.conf.template
@@ -131,7 +134,7 @@ There is one place for each name, so no name has two sources:
 
 A workflow module depends on the module kit only. It gets every type and constant from there and
 never names `bc-types` itself. The types library is the base the kit is built on, and the types
-jar reads it, see [The types jar](#the-types-jar).
+jar is built from its `ui-uri-types.json`, see [The types jar](#the-types-jar).
 
 The kit ships runtime code and type declarations. A workflow module needs its runtime code:
 `defineBcElement`, the module's side of the event protocol, the manifest functions and
@@ -177,8 +180,8 @@ neither pnpm nor Lerna. The root `package.json` lists the workspaces:
 ```
 
 Every npm package of the repository is a workspace. A new npm package, for example a second theme,
-becomes one more entry in this list, not a repository of its own. The Java projects stay outside,
-see [The backend repository](#the-backend-repository) and [The types jar](#the-types-jar).
+becomes one more entry in this list, not a repository of its own. The backend stays outside, see
+[The backend repository](#the-backend-repository).
 
 One `npm ci` at the root installs every workspace. There is one `package-lock.json`, at the root,
 and no workspace has a lock file of its own. Each workspace still has its own `package.json` with
@@ -241,7 +244,8 @@ order, and the root script `build` calls it:
 7. `e2e/compare`, last, because its tests need the user interface, the dev shells and the
    simulator built, see [dev-shell.md](dev-shell.md#a-browser-test-for-it). It is private and
    builds nothing that is published.
-8. After the workspaces, `npm run build:jars` builds the UI jar from `packages/ui/dist`.
+8. After the workspaces, `npm run build:jars` builds the UI jar from `packages/ui/dist`, and the
+   types jar from `packages/bc-types/ui-uri-types.json`.
 
 ### One version, each package published on its own
 
@@ -252,7 +256,8 @@ that the lock file follows. For a version that ends in `-SNAPSHOT` it writes the
 `">=1.4.0-SNAPSHOT <1.4.1"` into the dependencies, for a release version the exact version
 `"1.4.0"`, see [How the workspaces depend on each other](#how-the-workspaces-depend-on-each-other).
 A release is made like this: `set-version.mjs 1.4.0`, commit, Git tag `1.4.0`,
-`npm run publish:release`, then `set-version.mjs 1.4.1-SNAPSHOT` and commit again.
+`npm run publish:release`, `npm run publish:jars`, then `set-version.mjs 1.4.1-SNAPSHOT` and commit
+again.
 
 Each package is published on its own, in the order of the build: the types library, the module
 kit, the module host, the theme, then the dev shells. Each one needs the packages before it in the
@@ -266,7 +271,7 @@ package. Two root scripts publish:
   `latest`. It stops with a message when the version ends in `-SNAPSHOT`, and npm itself refuses a
   version that is in the registry already. A version for trying something out, such as
   `1.4.0-snapshot.7` (see
-  [Uploading the UI jar into the Maven repository](#uploading-the-ui-jar-into-the-maven-repository)),
+  [Uploading the jars into the Maven repository](#uploading-the-jars-into-the-maven-repository)),
   is published as it is too, but with the dist-tag `next`, so `latest` stays on the newest
   release.
 
@@ -279,9 +284,8 @@ the UI repository points only this scope to that registry. Every other package s
 <scope>:registry=https://npm.example.com/
 ```
 
-When the interview names no registry of its own, the scope
-points to the local registry of the backend repository instead, see
-[The local registry](#the-local-registry):
+When the interview names no registry of its own, the scope points to the local registry of this
+repository instead, see [The local registry](#the-local-registry):
 
 ```ini
 <scope>:registry=http://localhost:4873/
@@ -319,11 +323,12 @@ registry is never published twice, so a snapshot gets a counter: `1.4.0-SNAPSHOT
 6. It writes the kept files back, also when a publish fails. Git stays clean, and `package.json`
    holds `1.4.0-SNAPSHOT` again.
 
-With `Q-HOSTING` `embedded`, the script then installs the UI jar of the same snapshot into the
-local Maven repository of the developer, with `node jars/publish-jars.mjs --local`, see
-[A snapshot of the UI jar goes into the local Maven repository](#a-snapshot-of-the-ui-jar-goes-into-the-local-maven-repository).
-So after `npm run publish:snapshot` the backend finds both: the types library in the registry and
-the UI jar in the local Maven repository.
+Then the script installs the types jar of the same snapshot into the local Maven repository of the
+developer, with `Q-HOSTING` `embedded` the UI jar as well. It calls
+`node jars/publish-jars.mjs --local` for that, see
+[A snapshot goes into the local Maven repository](#a-snapshot-goes-into-the-local-maven-repository).
+So after `npm run publish:snapshot` a workflow module finds the packages in the registry, and Maven
+or Gradle finds the jars in the local Maven repository.
 
 The script never unpublishes a version. A workflow module that wants the newest snapshot asks for
 `<scope>/bc-module-kit@snapshot`, or names the range `">=1.4.0-SNAPSHOT <1.4.1"`.
@@ -331,26 +336,71 @@ The script never unpublishes a version. A workflow module that wants the newest 
 ### The local registry
 
 A workflow module installs `<scope>/bc-module-kit`, `<scope>/bc-theme` and a dev shell from the
-registry, and the types build of the backend reads `<scope>/bc-types` from it. Before the
-organisation has a registry of its own, nothing would be
-there. So the backend repository brings a local npm registry: a Verdaccio service in its
-`docker-compose.yaml` on port 4873, see
-[backend.md](backend.md#the-local-npm-registry). It keeps the packages of the organisation's scope
-and passes every other package through from npmjs.com. With a backend of the organisation's own,
-the types module brings the same service in a `docker-compose.yaml` of its own, see
-[The types jar](#the-types-jar). With a registry of its own, there is no such service, and
-everything below goes to that registry instead.
+registry. Before the organisation has a registry of its own, nothing would be there. So the UI
+repository brings a local npm registry: Verdaccio, a small npm registry, as the one service of its
+`docker-compose.yaml`. With a registry of its own, there is no such service and no such file, and
+everything below goes to that registry instead. The backend repository needs no npm registry.
 
-The flow on one machine, which the `README.md` of both repositories names:
+```yaml
+services:
+  verdaccio:
+    image: verdaccio/verdaccio:6.11.3
+    ports:
+      - "4873:4873"
+    volumes:
+      - ./verdaccio/config.yaml:/verdaccio/conf/config.yaml:ro
+      - verdaccio-storage:/verdaccio/storage
 
-1. `docker compose up` in the backend repository. It starts Verdaccio with the rest.
+volumes:
+  verdaccio-storage:
+```
+
+Pin the image to a version, and let the tool that updates the dependencies, for example Renovate,
+keep it current within the major version 6. Verdaccio 7 refuses the token `local-only` of the
+`.npmrc` with 401, so `npm publish` fails there. Do not raise the major version without a login for
+publishing. `verdaccio-storage` is a named volume of the compose file, so the published packages stay
+when the container starts again. `docker compose down -v` empties it.
+
+`verdaccio/config.yaml` keeps the organisation's scope in the registry itself and passes every
+other package through from npmjs.com:
+
+```yaml
+storage: /verdaccio/storage
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '<scope>/*':
+    access: $all
+    publish: $all
+    unpublish: nobody
+  '**':
+    access: $all
+    proxy: npmjs
+log:
+  type: stdout
+  format: pretty
+  level: warn
+```
+
+- The own scope has no `proxy`. A scope such as `@acme` may exist on npmjs.com as well, and its
+  packages there must never mix with the organisation's.
+- Anybody may publish to the own scope, without a login. The registry runs on the developer's
+  machine only, so this is safe there and nowhere else. The `README.md` says so.
+- Nobody may unpublish. Without the line `unpublish`, Verdaccio lets everybody who may publish
+  unpublish as well. The group `nobody` has no member, because the registry has no logins. So a
+  published snapshot stays, and the next one gets a higher counter.
+
+The flow on one machine, which the `README.md` of the UI repository names:
+
+1. `docker compose up -d` in the UI repository. It starts the local registry.
 2. `npm ci` and `npm run publish:snapshot` in the UI repository. The packages are now in the local
-   registry. With `Q-HOSTING` `embedded`, the UI jar of the same snapshot is now in the local Maven
+   registry. The types jar of the same snapshot is in the local Maven repository, with `Q-HOSTING`
+   `embedded` the UI jar as well.
+3. The backend repository builds. With `embedded` it finds the UI jar in the local Maven repository.
+4. A workflow module on the same machine installs the module kit and the theme from the registry,
+   with the same `.npmrc` line for the scope, and takes the types jar from the local Maven
    repository.
-3. The backend repository builds. Its types build finds `<scope>/bc-types` in the registry, and its
-   module `application` finds the UI jar in the local Maven repository. A workflow module on the
-   same machine installs the module kit and the theme from the registry, with the same `.npmrc`
-   line for the scope.
 
 ### Renovate
 
@@ -439,42 +489,146 @@ for it: the UI jar then puts the files below `META-INF/resources/`. A Quarkus na
 the static files into the native image when the image is built. So the UI jar must be a dependency
 at that moment. A file added afterwards is never served.
 
-`jars/build-jars.mjs` builds the jar with a zip library from npm, for example `yazl` or `archiver`.
-No Maven, no Gradle and no JDK are needed for it, because the jar holds no compiled class. The
-version of the jar is the version in the root `package.json`. The script also writes the pom of the
-jar, with the coordinates from `Q-UI-JAR`, packaging `jar` and no dependencies. Gradle reads this
-pom as well.
+`jars/build-jars.mjs` builds the jar with a zip library from npm, for example `fflate`. No Maven, no
+Gradle and no JDK are needed for it. The version of the jar is the version in the root
+`package.json`. The script also writes the pom of the jar, with the coordinates from `Q-UI-JAR`,
+packaging `jar` and no dependencies. Gradle reads this pom as well.
 
-## Uploading the UI jar into the Maven repository
+## The types jar
 
-`jars/publish-jars.mjs` uploads the UI jar with HTTP `PUT` into the Maven repository from
-`Q-MAVEN-REPOSITORY`. Nexus, Artifactory, GitHub Packages and a plain WebDAV server all take a
-`PUT` on the path a Maven repository uses. Maven and Gradle both read the jar from there:
+The values of `ui-uri-type` are a convention between this user interface and its workflow modules.
+VanillaBP knows no names for them and has no constant for them. So that a workflow module does not
+have to type the string, there is a small jar with constants (`Q-TYPES-JAR`):
+
+```java
+package com.example.cockpit.ui;
+
+/** The values of ui-uri-type this cockpit user interface understands. */
+public final class UiUriTypes {
+
+    /** The module's parts are ES modules named in bc-manifest.json, loaded with import(). */
+    public static final String ES_MODULES = "ES_MODULES";
+
+    /** The module has pages of its own; the cockpit opens them in a tab of its own. */
+    public static final String EXTERNAL = "EXTERNAL";
+
+    private UiUriTypes() {
+    }
+
+}
+```
+
+`EXTERNAL` is a name of this user interface like any other. It does not point to a constant of
+VanillaBP, because there is none. The type decides how a row opens, not the form of its address,
+see [module-loading.md](module-loading.md#which-data-finds-the-part).
+
+A workflow module uses the constant in its configuration or its code. The types jar holds one class
+and nothing else, so it fits every module:
+
+```xml
+<dependency>
+  <groupId>com.example</groupId>
+  <artifactId>business-cockpit-ui-types</artifactId>
+  <version>1.4.0</version>
+</dependency>
+```
+
+### Why the UI repository builds the types jar
+
+The user interface decides which types it understands. So `ui-uri-types.json`, the TypeScript
+constants and the Java class are one contract, and it belongs to the frontend: one commit changes
+all three, and one version names them. Do not move the class into the backend or into a Java project
+of its own. That would be one more project to release, and it would have to look up the list of the
+right user interface first.
+
+The jar is built for every answer of `Q-HOSTING` and of `Q-BACKEND`, because the workflow modules
+need it in every case. The order of a release is short:
+
+1. The cockpit, the backend of VanillaBP. Its jars carry the OpenAPI files of the GUI API.
+2. The user interface, built with npm. It needs the OpenAPI files from the cockpit jars, see
+   [gui-api.md](gui-api.md#generating-the-client). It publishes the npm packages, the UI jar and
+   the types jar.
+3. The backend, which takes the UI jar, and the workflow modules, which take the types jar and the
+   module kit. Neither waits for the other.
+
+### How the types jar is built without Java
+
+The class file is written by a Node script, so the UI repository still needs no `javac`. That is
+possible because the class holds string constants and nothing else. Copy these three files of this
+skill into the folder `jars/` of the UI repository, and do not change them:
+
+- [`java-constants.mjs`](../assets/jars/java-constants.mjs) writes a class with string constants, as
+  source and as class file. The result was compared with the one of `javac` and loaded with
+  `java -Xverify:all`. Never write such a script yourself.
+- [`types-jar.mjs`](../assets/jars/types-jar.mjs) makes the files of the jar and of its sources jar
+  from `ui-uri-types.json`.
+- [`types-jar.test.mjs`](../assets/jars/types-jar.test.mjs) reads the constants back out of the class
+  file, compares them with `ui-uri-types.json`, and proves that a name Java does not accept is
+  refused. It needs no Java. Run it with the unit tests of the repository:
+  `node --test jars/*.test.mjs`.
+
+`jars/build-jars.mjs` zips the files. `pomOf` is the function that writes the pom of the UI jar too:
+
+```js
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { zipSync } from 'fflate';
+import { filesOfTypesJar } from './types-jar.mjs';
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const uiUriTypes = JSON.parse(readFileSync('packages/bc-types/ui-uri-types.json', 'utf8'));
+const { jar, sourcesJar } = filesOfTypesJar({ javaPackage: '<package of Q-TYPES-JAR>', uiUriTypes });
+
+const baseName = `build/jars/<artifact id of Q-TYPES-JAR>-${version}`;
+mkdirSync('build/jars', { recursive: true });
+writeFileSync(`${baseName}.jar`, zipSync(jar));
+writeFileSync(`${baseName}-sources.jar`, zipSync(sourcesJar));
+writeFileSync(`${baseName}.pom`, pomOf('<group id of Q-TYPES-JAR>', '<artifact id of Q-TYPES-JAR>', version));
+```
+
+- The pom has the coordinates of `Q-TYPES-JAR`, packaging `jar` and no dependencies.
+- The version is the one of the root `package.json`, as for the UI jar. So `1.4.0` of the types jar
+  holds the values of `1.4.0` of the user interface.
+- The sources jar holds the generated `UiUriTypes.java`, so an IDE shows the description of each
+  value.
+- `ui-uri-types.json` is the one source, see [types.md](types.md#data-from-the-gui-api). `build/` is
+  in the `.gitignore`. Never commit the class or its source.
+- The class needs Java 17 or newer. The comment in `java-constants.mjs` says why.
+
+## Uploading the jars into the Maven repository
+
+`jars/publish-jars.mjs` uploads the UI jar and the types jar with HTTP `PUT` into the Maven
+repository from `Q-MAVEN-REPOSITORY`. Nexus, Artifactory, GitHub Packages and a plain WebDAV server
+all take a `PUT` on the path a Maven repository uses. Maven and Gradle both read the jars from there:
 
 ```
 <repository>/<group as path>/<artifactId>/<version>/<artifactId>-<version>.jar
 <repository>/<group as path>/<artifactId>/<version>/<artifactId>-<version>.pom
+<repository>/<group as path>/<artifactId>/<version>/<artifactId>-<version>-sources.jar
 ```
 
-For each of the two files the script also uploads the checksums Maven and Gradle read, `.sha1` and
+Only the types jar has the third file. The rules below hold for both jars.
+
+For each file the script also uploads the checksums Maven and Gradle read, `.sha1` and
 `.md5`, and `.sha256` and `.sha512` as well. The credentials come from the environment variables
 named in the interview, never from a file in the repository.
 
-So that a release of the backend works, with Maven or with Gradle:
+So that a release of the backend and of a workflow module works, with Maven or with Gradle:
 
 - The script uploads release versions only, like `1.4.0`. The Maven release plugin refuses a
   dependency with `-SNAPSHOT`. A Gradle release should not depend on one either, because a
   snapshot can change under the same version. A snapshot would also need time-stamped file names
   and its own `maven-metadata.xml`, which the script would have to write. A snapshot goes into the
   local Maven repository only, see
-  [A snapshot of the UI jar goes into the local Maven repository](#a-snapshot-of-the-ui-jar-goes-into-the-local-maven-repository).
-- A release version is uploaded once. Before the upload the script asks with `HEAD` for the jar.
-  If it is there, the script stops with a message. It never overwrites a release.
+  [A snapshot goes into the local Maven repository](#a-snapshot-goes-into-the-local-maven-repository).
+- A release version is uploaded once. Before the first upload the script asks with `HEAD` for both
+  jars. If one is there, the script stops with a message. It never overwrites a release.
+  So an upload that broke off after the first jar cannot be finished with the same version. Release
+  the next patch version then.
 - A build for trying something out gets a version of its own, for example `1.4.0-snapshot.7`. Only
   a version that ends in `-SNAPSHOT` is a snapshot, so Maven and Gradle treat `1.4.0-snapshot.7`
   like a release version. It never clashes with a real snapshot and is never overwritten, and it
   sorts before `1.4.0`. For npm it is a pre-release of `1.4.0`.
-- The version of the npm packages and of the UI jar is the same, the one in the root `package.json`.
+- The version of the npm packages and of both jars is the same, the one in the root `package.json`.
   `scripts/set-version.mjs` sets it in every workspace, see
   [One version, each package published on its own](#one-version-each-package-published-on-its-own).
 - Nexus and Artifactory update the `maven-metadata.xml` of the artifact themselves after a `PUT`.
@@ -482,17 +636,19 @@ So that a release of the backend works, with Maven or with Gradle:
   repository once, before the first release.
 
 The npm scripts call this: `npm run build:jars` and `npm run publish:jars`. `npm run publish:release`
-of the npm workspaces runs next to it, with the same version. The types library must be published
-before the types jar of a release is built, see [The types jar](#the-types-jar).
+of the npm workspaces runs next to it, with the same version. `build:jars`
+and `publish:jars` handle both jars for every answer of `Q-HOSTING`. With `behind` or `in-front`
+nobody takes the UI jar, but the workflow modules still take the types jar.
 
-### A snapshot of the UI jar goes into the local Maven repository
+### A snapshot goes into the local Maven repository
 
-With `Q-HOSTING` `embedded` and a `ui.version` such as `1.4.0-SNAPSHOT`, the module `application`
-of the backend needs the UI jar in that version. The remote Maven repository never gets a snapshot,
-so the jar comes from the local Maven repository of the developer, the folder
-`.m2/repository` in the home directory. Nothing is copied from the UI repository into the backend.
+The remote Maven repository never gets a snapshot. So Maven and Gradle find a snapshot of the jars
+in the local Maven repository of the developer, the folder `.m2/repository` in the home directory. A
+workflow module takes the types jar from there. With `Q-HOSTING` `embedded` and a `ui.version` such
+as `1.4.0-SNAPSHOT`, the backend takes the UI jar from there. Nothing is copied from the UI
+repository into another one.
 
-`node jars/publish-jars.mjs --local` installs the UI jar there, and `npm run publish:snapshot` runs
+`node jars/publish-jars.mjs --local` installs the jars there, and `npm run publish:snapshot` runs
 it after the npm packages are published. It writes the files a `mvn install` would write, so the UI
 repository needs no Maven:
 
@@ -500,27 +656,30 @@ repository needs no Maven:
 ~/.m2/repository/<group as path>/<artifactId>/maven-metadata-local.xml
 ~/.m2/repository/<group as path>/<artifactId>/1.4.0-SNAPSHOT/<artifactId>-1.4.0-SNAPSHOT.jar
 ~/.m2/repository/<group as path>/<artifactId>/1.4.0-SNAPSHOT/<artifactId>-1.4.0-SNAPSHOT.pom
+~/.m2/repository/<group as path>/<artifactId>/1.4.0-SNAPSHOT/<artifactId>-1.4.0-SNAPSHOT-sources.jar
 ~/.m2/repository/<group as path>/<artifactId>/1.4.0-SNAPSHOT/maven-metadata-local.xml
 ~/.m2/repository/<group as path>/<artifactId>/1.4.0-SNAPSHOT/_remote.repositories
 ```
 
+- Only the types jar has a sources jar.
 - The version is the one of the root `package.json`, `1.4.0-SNAPSHOT`, without the counter of the
   npm packages. The backend names exactly this version in `ui.version`.
-- The jar and the pom are the ones `npm run build:jars` built. A new install overwrites the files of
+- The jars and the poms are the ones `npm run build:jars` built. A new install overwrites the files of
   the same snapshot, as `mvn install` does.
 - The `maven-metadata-local.xml` in the folder of the version marks the snapshot as a local copy
   (`<localCopy>true</localCopy>`), with the time of the install in `lastUpdated` and one
-  `snapshotVersion` each for the jar and the pom. The one in the folder of the artifact lists the
+  `snapshotVersion` for each of the files above. The `snapshotVersion` of the sources jar also has the
+  `classifier` `sources`. The `maven-metadata-local.xml` in the folder of the artifact lists the
   versions. The script adds the version there and keeps the versions that are there already.
-- `_remote.repositories` names the jar and the pom with an empty repository id
+- `_remote.repositories` names each of these files with an empty repository id
   (`<artifactId>-1.4.0-SNAPSHOT.jar>=`). So Maven treats them as installed locally and never asks a
   remote repository for them.
 - The option `--local` refuses a version that does not end in `-SNAPSHOT`. A release goes into the
   Maven repository of `Q-MAVEN-REPOSITORY`, never into the local one.
 
-Maven reads the local Maven repository without any configuration. With Gradle, the build file of
-`application` adds it for the group of `Q-UI-JAR` only, and only for as long as `ui.version` is a
-snapshot:
+Maven reads the local Maven repository without any configuration. With Gradle, the build file of the
+backend adds it for the group of `Q-UI-JAR` only, and only for as long as `ui.version` is a
+snapshot. A workflow module does the same for the group of `Q-TYPES-JAR`:
 
 ```kotlin
 repositories {
@@ -528,8 +687,8 @@ repositories {
 }
 ```
 
-With `Q-HOSTING` `behind` or `in-front`, the backend takes no UI jar, so the script installs
-nothing into the local Maven repository.
+With `Q-HOSTING` `behind` or `in-front`, the backend takes no UI jar, so the script installs only the
+types jar into the local Maven repository.
 
 ## The nginx image
 
@@ -646,12 +805,11 @@ The backend repository is the cockpit application of the organisation, built wit
 `Q-BUILD-TOOL`, Maven or Gradle. When the user wants it (`Q-BACKEND`), the skill creates it:
 
 ```
-pom.xml                       with Maven: the parent, the versions, the two modules
-settings.gradle.kts           with Gradle, instead of pom.xml: the two modules
-build.gradle.kts              with Gradle: what both modules share
+pom.xml                       with Maven: the versions, the dependencies, the plugins
+settings.gradle.kts           with Gradle, instead of pom.xml: the name of the project
+build.gradle.kts              with Gradle: the dependencies, the plugins
 gradle.properties             with Gradle: the versions, ui.version among them
-types/                        the types jar with the ui-uri-type constants
-application/                  the cockpit application, the counterpart of container
+src/                          the cockpit application, the counterpart of the container module
 docker-compose.yaml           MongoDB, Mailpit, Keycloak for an OIDC login, Kafka with Q-KAFKA
 README.md                     how to start it, and the order of the builds
 ```
@@ -682,7 +840,7 @@ dependencies {
 }
 ```
 
-A new version of the user interface is a new value of `ui.version`, in the parent `pom.xml` or in
+A new version of the user interface is a new value of `ui.version`, in the `pom.xml` or in
 `gradle.properties`, and the backend is released as usual.
 
 Repacking a finished runnable jar, for example turning `container-without-ui` into `container` by
@@ -693,181 +851,6 @@ it anyway, two rules apply, and neither is proven by a test yet:
   project.
 - The nested jars in `BOOT-INF/lib` stay stored without compression. Spring Boot reads them in
   place, and a compressed nested jar does not start.
-
-## The types jar
-
-The values of `ui-uri-type` are a convention between this user interface and its workflow modules.
-VanillaBP knows no names for them and has no constant for them. So that a workflow module does not
-have to type the string, there is a small jar with constants (`Q-TYPES-JAR`):
-
-```java
-package com.example.cockpit.ui;
-
-/** The values of ui-uri-type this cockpit user interface understands. */
-public final class UiUriTypes {
-
-    /** The module's parts are ES modules named in bc-manifest.json, loaded with import(). */
-    public static final String ES_MODULES = "ES_MODULES";
-
-    /** The module has pages of its own; the cockpit opens them in a tab of its own. */
-    public static final String EXTERNAL = "EXTERNAL";
-
-    private UiUriTypes() {
-    }
-
-}
-```
-
-`EXTERNAL` is a name of this user interface like any other. It does not point to a constant of
-VanillaBP, because there is none. The type decides how a row opens, not the form of its address,
-see [module-loading.md](module-loading.md#which-data-finds-the-part).
-
-A workflow module uses the constant in its configuration or its code. The types jar holds one class
-and nothing else, so it fits every module.
-
-### Where the types jar is built
-
-The types jar is built with the Java build tool of `Q-BUILD-TOOL`, Maven or Gradle, never in the UI
-repository. Where it is built depends on `Q-BACKEND`:
-
-- The skill creates the backend: the types jar is the module `types` of the backend repository,
-  next to the module `application`.
-- The organisation keeps a backend of its own: the types jar comes from a small Maven or Gradle
-  project of its own, the types module, for example `business-cockpit-ui-types`, in a repository of
-  its own.
-
-The reason is the order of the builds. Each step needs the one before:
-
-1. A release of the cockpit, the backend of VanillaBP. Its jars carry the OpenAPI files of the GUI
-   API.
-2. The user interface, built with npm. It needs the OpenAPI files from the cockpit jars, see
-   [gui-api.md](gui-api.md#generating-the-client). It publishes the npm package of the types
-   library and uploads the UI jar.
-3. The backend repository, built with Maven or Gradle. Its module `types` reads the npm package of
-   the types library, and its module `application` takes the UI jar. With a backend of the
-   organisation's own, the types module builds first and the backend after it.
-4. The workflow modules take the types jar.
-
-Put the types into the build of the cockpit, and that build needs the npm package of the user
-interface, while the user interface needs the jars of the cockpit first. The builds go round in a
-circle. Put them into the UI build, and the npm-only UI repository needs `javac`. In the backend
-repository they fit, because the backend comes after the user interface anyway.
-
-It is built like this:
-
-1. The UI repository decides the list. The types library carries it as `ui-uri-types.json`, see
-   [types.md](types.md#data-from-the-gui-api).
-2. A small Java program of the build, `src/build/WriteUiUriTypes.java`, reads that file from the
-   npm registry, see
-   [Where the types build finds the types library](#where-the-types-build-finds-the-types-library).
-   Nothing is copied from the UI repository into the backend.
-   In the backend repository it looks for the version in `ui.version`, the same version as the UI
-   jar.
-3. The same program writes `UiUriTypes.java` from `ui-uri-types.json`, one constant per entry,
-   with the description as Javadoc. The build compiles it as usual.
-4. In the backend repository the types jar has the version of the backend. It holds the values of
-   the user interface that this backend serves, so a workflow module takes the types jar of the
-   cockpit it reports to. The types module of its own has the version of the types library
-   instead: `1.4.0` of the jar holds the values of `1.4.0` of the user interface.
-
-With Maven, `exec-maven-plugin`, pinned to a version, runs the program in the phase
-`generate-sources`. Java starts a single source file without compiling it first, so the program
-needs no build of its own. `build-helper-maven-plugin` adds the folder it writes to the sources:
-
-```xml
-<execution>
-  <id>write-ui-uri-types</id>
-  <phase>generate-sources</phase>
-  <goals>
-    <goal>exec</goal>
-  </goals>
-  <configuration>
-    <executable>${java.home}/bin/java</executable>
-    <arguments>
-      <argument>${project.basedir}/src/build/WriteUiUriTypes.java</argument>
-      <argument>--package=<scope>/bc-types</argument>
-      <argument>--version=${ui.version}</argument>
-      <argument>--registry=${bc-types.registry}</argument>
-      <argument>--java-package=<package of Q-TYPES-JAR></argument>
-      <argument>--target=${project.build.directory}/generated-sources/ui-uri-types</argument>
-    </arguments>
-  </configuration>
-</execution>
-```
-
-With Gradle, a task `writeUiUriTypes` of the type `Exec` runs the same program with the `java` of
-the toolchain, before `compileJava`, and the folder it writes is added to the main source set.
-The property is a Gradle property there, `-Pbc-types.registry=...`.
-
-The program uses the JDK only: `java.net.http.HttpClient` for the registry, `GZIPInputStream` and a
-few lines that read the headers of the tar file for the tarball. It reads the JSON of the registry
-the same way it reads `ui-uri-types.json`. It does not need npm, and it needs no plugin that
-downloads files. Such a plugin knows only one fixed address, so it cannot find the newest snapshot.
-
-### Where the types build finds the types library
-
-The types build reads the types library from the npm registry, and from nowhere else. A plain
-`mvn verify` or `./gradlew build` needs no property, as long as the registry has the version.
-
-The address of the registry is the property `bc-types.registry`. Its default is the registry of
-`Q-NPM-SCOPE`, or `http://localhost:4873`, the local registry of the `docker-compose.yaml`, when the
-interview names none, see [The local registry](#the-local-registry).
-The program reads the package document, the same one `npm view` reads: `GET <registry>/<package>`,
-with the `/` of the scope written as `%2f`.
-
-- For a `ui.version` that ends in `-SNAPSHOT`, it takes the version the dist-tag `snapshot` names,
-  as long as that is a snapshot of the same `X.Y.Z`. Otherwise it takes the highest
-  `X.Y.Z-SNAPSHOT.N` of the list of versions.
-- For any other `ui.version`, it takes exactly that version.
-
-It downloads the tarball the document names for that version (`dist.tarball`) and reads
-`package/ui-uri-types.json` from it. It waits a few seconds at most for an answer. When the
-registry of the interview asks for a login to read, the program sends the token from the
-environment variable `Q-NPM-SCOPE` names, and never writes it into the log.
-
-The program writes one line into the build log which names the registry and the version it took.
-
-When the registry does not answer, answers 404 or has no fitting version, the build ends with a
-message. It names what was asked and the way out, step by step, with the folders of this project.
-With the local registry, for example:
-
-```
-The types library @example/bc-types 1.4.0-SNAPSHOT was not found.
-  Registry http://localhost:4873: no answer (connection refused).
-Publish a snapshot into the local registry, then build again:
-  1. docker compose up -d                 (in this repository, starts the local registry)
-  2. npm ci && npm run publish:snapshot   (in ../cockpit-ui)
-```
-
-With a registry of its own, step 1 is left out, and the message names that registry and the
-environment variable of the token instead. A release of the backend takes a release version of the
-types library, which `npm run publish:release` put into the registry before.
-
-The types module of its own, when the skill creates no backend, has few files (`Q-TYPES-JAR`):
-
-```
-pom.xml                       with Maven: runs WriteUiUriTypes.java and compiles UiUriTypes.java
-settings.gradle.kts           with Gradle, instead of pom.xml: the name of the project
-build.gradle.kts              with Gradle: runs WriteUiUriTypes.java and compiles UiUriTypes.java
-src/build/WriteUiUriTypes.java  finds ui-uri-types.json and writes UiUriTypes.java
-docker-compose.yaml           only the local npm registry, when there is no registry of its own
-README.md                     the order of the builds and why
-```
-
-The `README.md` of the backend repository, or of the types module, explains the order and why. It
-says, in the words of the project:
-
-- The user interface needs the OpenAPI files from the cockpit jars.
-- The types jar needs the npm package of the user interface.
-- If the types were part of the cockpit build, the builds would form a circle. If they were part of
-  the UI build, the npm-only UI repository would need Java.
-- The order of a release. With the backend of the skill: the cockpit release, then the user
-  interface (npm), then the backend repository (Maven or Gradle, the types jar and the
-  application). With a backend of the organisation's own: the cockpit release, then the user
-  interface, then the types module (Maven or Gradle, reads the npm tarball), then the backend.
-- The flow on one machine: `docker compose up`, `npm run publish:snapshot` in the UI repository,
-  then the build of this repository. The types build reads the types library from the registry
-  only. See [The local registry](#the-local-registry).
 
 ## Testing without Java
 
@@ -1050,7 +1033,7 @@ The code behind the functions, for example `toBcUserTask`, is in the module kit.
 [types.md](types.md) lists what goes into the types library.
 
 A workflow module does not install it directly. It gets everything of it through the module kit.
-The build of the types jar reads its tarball, see [The types jar](#the-types-jar).
+The types jar is built from its `ui-uri-types.json`, see [The types jar](#the-types-jar).
 
 It is published to the npm registry from the interview (`Q-NPM-SCOPE`). Its version follows the
 version of the user interface, because both sides of a contract change together.
@@ -1176,10 +1159,12 @@ with the same styles and the same elements around each part, see
   [`../SKILL.md`](../SKILL.md#phase-2-generate).
 - `plan/`, the plan of the work in stories, with the questions that came up and the defaults taken,
   see [working-in-stories.md](working-in-stories.md#the-files-of-the-plan).
-- A `README.md` that says how to build, how to publish, with `npm run publish:snapshot` and
-  `npm run publish:release` and the registry they publish to, with `embedded` that
-  `npm run publish:snapshot` also installs the UI jar of the snapshot into the local Maven
-  repository, the flow on one machine with the
+- A `README.md` that says how to build, how to publish, with `npm run publish:snapshot`,
+  `npm run publish:release` and `npm run publish:jars` and where they publish to, that
+  `npm run publish:snapshot` also installs the types jar of the snapshot into the local Maven
+  repository, and with `embedded` the UI jar, the order of a release and why the types jar is built
+  here, see [Why the UI repository builds the types jar](#why-the-ui-repository-builds-the-types-jar),
+  the flow on one machine with the
   local registry, see [The local registry](#the-local-registry), how to run against a cockpit, how to
   develop against the backend with the dev server, see
   [Developing against the backend](#developing-against-the-backend), how to run the nginx image and

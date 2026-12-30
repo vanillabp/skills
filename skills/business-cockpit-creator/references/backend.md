@@ -24,7 +24,7 @@ of the library reaches it by the component scan, exactly like the application yo
 
 1. [Spring Boot only](#spring-boot-only)
 2. [The layout](#the-layout)
-3. [The parent pom](#the-parent-pom)
+3. [The pom.xml](#the-pomxml)
 4. [With Gradle](#with-gradle)
 5. [The application](#the-application)
 6. [The controllers of the lists](#the-controllers-of-the-lists)
@@ -51,47 +51,42 @@ about the framework. `Q-BACKEND-FRAMEWORK` is Spring Boot whenever the skill cre
 ## The layout
 
 ```
-pom.xml                         the parent: versions, the cockpit's BOM, the two modules
-types/
-  pom.xml                       runs WriteUiUriTypes.java, compiles UiUriTypes.java
-  src/build/WriteUiUriTypes.java  finds <scope>/bc-types and writes UiUriTypes.java
-application/
-  pom.xml                       business-cockpit, the UI jar, the optional starters
-  src/main/java/<package>/
-    CockpitApplication.java     the main class
-    lists/                      one controller per list of Q-LIST-CONTROLLERS, and the
+pom.xml                         the versions, the cockpit's BOM, business-cockpit, the UI jar, the
+                                optional starters
+src/main/java/<package>/
+  CockpitApplication.java       the main class
+  lists/                        one controller per list of Q-LIST-CONTROLLERS, and the
                                 one of the workflow modules
-    security/                   the two security chains, userDetailsProvider and, for
+  security/                     the two security chains, userDetailsProvider and, for
                                 Q-LOGIN-KIND oidc, the logout at the provider
-    web/                        the advice for a client that went away
-    users/                      the two mappers, and the user directory for configuration
-    userinterface/              the route to the dev server or the nginx of the user interface
-  src/main/resources/config/
-    application.yaml            what every environment shares
-    application-local.yaml      the values for docker-compose.yaml
-    application-ui-dev-server.yaml  the address of the dev server of the user interface
-  src/test/java/<package>/      the test that starts the application, the integration tests
+  web/                          the advice for a client that went away
+  users/                        the two mappers, and the user directory for configuration
+  userinterface/                the route to the dev server or the nginx of the user interface
+src/main/resources/config/
+  application.yaml              what every environment shares
+  application-local.yaml        the values for docker-compose.yaml
+  application-ui-dev-server.yaml  the address of the dev server of the user interface
+src/test/java/<package>/        the test that starts the application, the integration tests
                                 and the simulator they use
-docker-compose.yaml             MongoDB, Mailpit, Keycloak for Q-LOGIN-KIND oidc, Kafka for Q-KAFKA,
-                                Verdaccio without an npm registry of its own
+docker-compose.yaml             MongoDB, Mailpit, Keycloak for Q-LOGIN-KIND oidc, Kafka for Q-KAFKA
 keycloak/
   realm.json                    the realm Keycloak imports at the start, for Q-LOGIN-KIND oidc
-verdaccio/
-  config.yaml                   the local npm registry, when it runs
 README.md                       how to start it, and the order of the builds
 ```
 
 This is the layout with Maven. With Gradle (`Q-BUILD-TOOL`) the build files differ and everything
 else stays the same, see [With Gradle](#with-gradle).
 
-The module `types` builds the types jar for the workflow modules, see
-[project.md](project.md#the-types-jar). The module `application` is the counterpart of `container`.
-`<package>` is the Java package of `Q-BACKEND-COORDINATES`.
+The repository is one project, the counterpart of `container`. It has no modules and needs no parent
+of its own. The jar with the `ui-uri-type` constants for the workflow modules is not built here but in
+the UI repository, because the user interface decides which values exist, see
+[project.md](project.md#why-the-ui-repository-builds-the-types-jar). `<package>` is the Java package
+of `Q-BACKEND-COORDINATES`.
 
-## The parent pom
+## The pom.xml
 
 The application chooses its Spring Boot itself, and the cockpit names the versions of its own
-artifacts. So the parent imports two BOMs in its `dependencyManagement`. The first is
+artifacts. So the `pom.xml` imports two BOMs in its `dependencyManagement`. The first is
 `org.springframework.boot:spring-boot-dependencies`, in the version the cockpit is built with: the
 version of `spring-boot-dependencies` in the root `pom.xml` of the `business-cockpit` repository at
 the tag of `Q-COCKPIT-VERSION`, in the property `spring-boot.version`. The second is the cockpit's
@@ -118,26 +113,22 @@ in the property `business-cockpit.version`. A newer Spring Boot needs a third BO
 
 The cockpit's BOM brings `io.vanillabp:vanillabp-bom`, `mongodb-changesets` and the cockpit's own
 artifacts, among them `business-cockpit` and `bpms-protobuf-api`. It imports no BOM of Spring. So
-the modules name all of them and the Spring Boot starters without a version. With the Spring Boot
+the dependencies name all of them and the Spring Boot starters without a version. With the Spring Boot
 of the cockpit, do not import `spring-cloud-dependencies`: the library's proxy under `/wm/` is
 `spring-cloud-starter-gateway-server-webmvc`, and the library brings it in the version it is built
 with. Neither the BOM nor the library brings OpenFeign or OkHttp. An application that uses them for
 clients of its own names them, with their versions, in its own POM.
 
 Pin `spring-boot-maven-plugin` to `${spring-boot.version}`, because a BOM gives no plugin a
-version and no `spring-boot-starter-parent` does either. The parent also sets the Java version of
-`Q-JAVA-VERSION` and the property `ui.version`, the version of the user interface. Both modules
-read `ui.version`: `types` reads `<scope>/bc-types` of that version, and `application` takes the
-UI jar of that version. The module `types` has one property more, `bc-types.registry`, with a
-default that needs no change on a developer's machine, see
-[project.md](project.md#where-the-types-build-finds-the-types-library).
+version and no `spring-boot-starter-parent` does either. The `pom.xml` also sets the Java version of
+`Q-JAVA-VERSION` and, with `embedded`, the property `ui.version`, the version of the UI jar.
 
 The library depends on `com.phactum.mongodb:mongodb-changesets`, and the BOM pins the version the
 cockpit is built with. Its releases and its snapshots both come from Maven Central, so neither asks
 for credentials. A release of the cockpit names a release of the changesets. A snapshot of the
 cockpit may name a snapshot of the changesets, and the BOM itself is then a snapshot too. Both come
 from the snapshot repository of Maven Central
-(`https://central.sonatype.com/repository/maven-snapshots/`), and the parent names that
+(`https://central.sonatype.com/repository/maven-snapshots/`), and the `pom.xml` names that
 repository only for as long as `Q-COCKPIT-VERSION` is a snapshot. Propose a release version in
 `Q-COCKPIT-VERSION`.
 
@@ -147,7 +138,7 @@ The backend may take a newer Spring Boot than the one the cockpit is built with.
 has to move too. The proxy of the library is the gateway of Spring Cloud, and Spring Cloud checks
 the version of Spring Boot at the start. Cockpit 1.0.0 is built with Spring Boot 4.1.3 and brings
 the train 2025.1, which accepts Spring Boot 4.0 and 4.1 only. On Spring Boot 4.2 the start ends
-with `CompatibilityNotMetException`. So the parent imports `spring-cloud-dependencies` as well,
+with `CompatibilityNotMetException`. So the `pom.xml` imports `spring-cloud-dependencies` as well,
 directly after `spring-boot-dependencies`, in the train built for that Spring Boot. For 4.2 that is
 2026.0:
 
@@ -167,20 +158,19 @@ With Gradle, `org.springframework.cloud:spring-cloud-dependencies` comes in as o
 
 ## With Gradle
 
-When `Q-BUILD-TOOL` is Gradle, the repository has the same two modules and follows the same rules.
+When `Q-BUILD-TOOL` is Gradle, the repository is one project as well and follows the same rules.
 Only the build files differ. The skill writes them in the Kotlin DSL and commits the Gradle wrapper,
 so a build agent needs a JDK and nothing else:
 
 ```
-settings.gradle.kts             the two modules: include("types", "application")
-build.gradle.kts                what both modules share: the group, the version, the Java version
+settings.gradle.kts             the name of the project
+build.gradle.kts                the group, the version, the Java version, business-cockpit, the
+                                UI jar, the optional starters
 gradle.properties               business-cockpit.version and ui.version
-types/build.gradle.kts          runs WriteUiUriTypes.java, compiles UiUriTypes.java
-application/build.gradle.kts    business-cockpit, the UI jar, the optional starters
 gradlew, gradle/wrapper/        the Gradle wrapper
 ```
 
-What [The parent pom](#the-parent-pom) says for Maven looks like this with Gradle:
+What [The pom.xml](#the-pomxml) says for Maven looks like this with Gradle:
 
 - The Spring Boot BOM and the cockpit's BOM come in as platforms, and the dependencies then name no
   version:
@@ -192,29 +182,29 @@ What [The parent pom](#the-parent-pom) says for Maven looks like this with Gradl
   ```
 - Do not apply the plugin `io.spring.dependency-management`. The platform above brings the Spring
   Boot BOM already, and one way to the same versions is enough.
-- The plugin `org.springframework.boot` goes into `application` only. It gets the version of
+- The plugin `org.springframework.boot` gets the version of
   `spring-boot-dependencies` in the root `pom.xml` of the `business-cockpit` repository at the tag
   of `Q-COCKPIT-VERSION`. `BOM_COORDINATES` names the BOM in the version of the plugin.
 - The Java version of `Q-JAVA-VERSION` is a toolchain:
   `java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }`.
 - The snapshot repository of Maven Central is in `repositories` only for as long as
   `Q-COCKPIT-VERSION` is a snapshot.
-- With `embedded`, `mavenLocal()` is in `repositories` of `application`, limited to the group of
+- With `embedded`, `mavenLocal()` is in `repositories`, limited to the group of
   `Q-UI-JAR`, only for as long as `ui.version` is a snapshot, see
-  [project.md](project.md#a-snapshot-of-the-ui-jar-goes-into-the-local-maven-repository).
+  [project.md](project.md#a-snapshot-goes-into-the-local-maven-repository).
 
-Where this page names the `pom.xml` of a module, take its `build.gradle.kts`. `./gradlew build`
-builds both modules, and `./gradlew :application:bootRun` starts the application.
+Where this page names the `pom.xml`, take the `build.gradle.kts`. `./gradlew build` builds the
+repository, and `./gradlew bootRun` starts the application.
 
 ## The application
 
-The module `application` depends on:
+The application depends on:
 
 - `io.vanillabp.businesscockpit:business-cockpit`, without a version, from the BOM,
 - the UI jar of `Q-UI-JAR` in the version `ui.version`, with scope `runtime`, when `Q-HOSTING` is
   `embedded`. A snapshot version comes from the local Maven repository, where
   `npm run publish:snapshot` of the UI repository installs it, see
-  [project.md](project.md#a-snapshot-of-the-ui-jar-goes-into-the-local-maven-repository),
+  [project.md](project.md#a-snapshot-goes-into-the-local-maven-repository),
 - `spring-boot-starter-security-oauth2-client` when `Q-LOGIN-KIND` is `oidc`. The older name
   `spring-boot-starter-oauth2-client` is deprecated,
 - `spring-kafka` and `io.vanillabp.businesscockpit:bpms-protobuf-api`, without a version, when
@@ -374,6 +364,9 @@ http
     .csrf(AbstractHttpConfigurer::disable)
     .cors(AbstractHttpConfigurer::disable)
     .anonymous(AbstractHttpConfigurer::disable)
+    // only for a cockpit 1.0: a page of a module below /wm/ may be shown in a frame of the cockpit
+    .headers(headers -> headers
+        .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
     .authorizeHttpRequests(requests -> requests
         // a later dispatch of a request that was checked already, see "When a browser goes away"
         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
@@ -420,6 +413,13 @@ http
     .addFilterAfter(new JwtRenewalFilter(properties.getJwt(), jwtMapper, updatesRequestMatcher),
         PassiveJwtSecurityFilter.class);
 ```
+
+A module may show a page of its own in a frame, a viewer for PDF files for example, and allow it with
+`X-Frame-Options: SAMEORIGIN`. Spring Security replaces this header of the module by its own value, and
+that is `DENY` by default. The frame then stays empty, and only the console of the browser says why. So
+the chain sets `sameOrigin` (`BE-042`). Another site still cannot frame the cockpit. This holds for a
+cockpit 1.0. From 1.1 on the value of the module stays as it is, and the chain needs no `headers` line
+for it.
 
 Turn the anonymous login of Spring Security off, as the chain of `container` does. Then a request
 without a login has no authentication at all, and `GET /gui/api/v1/app/current-user` answers 401,
@@ -703,6 +703,9 @@ public SecurityFilterChain guiHttpSecurity(
         .csrf(AbstractHttpConfigurer::disable)
         .cors(AbstractHttpConfigurer::disable)
         .anonymous(AbstractHttpConfigurer::disable)
+        // only for a cockpit 1.0: a page of a module below /wm/ may be shown in a frame of the cockpit
+        .headers(headers -> headers
+            .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
         .authorizeHttpRequests(requests -> requests
             // a later dispatch of a request that was checked already, see "When a browser goes away"
             .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.INCLUDE)
@@ -871,7 +874,7 @@ Where the list comes from is `Q-USER-DIRECTORY`:
   `Q-LOGIN-KIND` `form`. The skill writes this directory in `users/`.
 - `ldap`: the users and groups of an LDAP directory. The library brings this directory as well. The
   skill writes the configuration and adds `org.springframework.ldap:spring-ldap-core` to the
-  `pom.xml` of `application`, without a version. The library does not bring Spring LDAP along.
+  `pom.xml`, without a version. The library does not bring Spring LDAP along.
 
 With `keycloak` or `ldap` the two mappers in `users/` take the library's directory as their
 `UserDirectoryService`. Do not write a `UserDirectoryService` next to it: the application does not
@@ -1261,7 +1264,7 @@ behind an ingress. This section collects what the generated backend does for tha
 
 ### The actuator and its own security chain
 
-The module `application` adds `spring-boot-starter-actuator`, without a version. The library does
+The application adds `spring-boot-starter-actuator`, without a version. The library does
 not bring Actuator along; its endpoint `userdirectorycache` exists only in an application which has
 it. `application.yaml` exposes only what operations needs:
 
@@ -1440,7 +1443,6 @@ first three:
 | Kafka     | `apache/kafka`, in KRaft mode                   | the reports of the workflow modules, when they come through Kafka                                                   | only with `Q-KAFKA`                         |
 | Mailpit   | `axllent/mailpit`                               | catches the notification e-mails, web interface on port 8025                                                        | always; the application sends with `Q-MAIL` |
 | Keycloak  | `quay.io/keycloak/keycloak`, the newest release | the OIDC provider, with the realm of `keycloak/` imported at the start                                              | `Q-LOGIN-KIND` is `oidc`                    |
-| Verdaccio | `verdaccio/verdaccio`                           | the local npm registry for the packages of the UI repository, see [The local npm registry](#the-local-npm-registry) | `Q-NPM-SCOPE` names no registry of its own  |
 
 Pin every image to a version. Where the template names no version, take the newest release tag
 of the image on the day you write the file, for example the newest `quay.io/keycloak/keycloak`,
@@ -1484,65 +1486,6 @@ The groups decide which user tasks and cases a user sees. The `README.md` names 
 their groups, tells the developer to add further test users with other groups to `realm.json`, and
 to start Keycloak again with an empty volume, so the realm is imported again. These users and the secret are
 for a developer's machine only, and the `README.md` says that too.
-
-### The local npm registry
-
-The packages of the UI repository, the types library, the module kit, the module host, the theme
-and the dev shells, go to the npm registry of `Q-NPM-SCOPE`. The types build of this repository
-reads `<scope>/bc-types` from there, and a workflow module installs the module kit, the theme and a
-dev shell from there. When the interview names no registry of its own, there is no such
-registry. Then the `docker-compose.yaml` starts one: Verdaccio, a
-small npm registry. See [project.md](project.md#the-local-registry) for how the UI repository
-publishes to it.
-
-```yaml
-verdaccio:
-  image: verdaccio/verdaccio:6.11.3
-  ports:
-    - "4873:4873"
-  volumes:
-    - ./verdaccio/config.yaml:/verdaccio/conf/config.yaml:ro
-    - verdaccio-storage:/verdaccio/storage
-```
-
-Pin the image to a version, like every other image, and let the tool that updates the dependencies,
-for example Renovate, keep it current within the major version 6. Verdaccio 7 refuses the token
-`local-only` of the UI repository with 401, so `npm publish` fails there. Do not raise the major
-version without a login for publishing. `verdaccio-storage` is a named volume of the compose file, so
-the published packages stay when the container starts again. `docker compose down -v` empties it.
-
-`verdaccio/config.yaml` keeps the organisation's scope in the registry itself and passes every
-other package through from npmjs.com:
-
-```yaml
-storage: /verdaccio/storage
-uplinks:
-  npmjs:
-    url: https://registry.npmjs.org/
-packages:
-  '<scope>/*':
-    access: $all
-    publish: $all
-    unpublish: nobody
-  '**':
-    access: $all
-    proxy: npmjs
-log:
-  type: stdout
-  format: pretty
-  level: warn
-```
-
-- The own scope has no `proxy`. A scope such as `@acme` may exist on npmjs.com as well, and its
-  packages there must never mix with the organisation's.
-- Anybody may publish to the own scope, without a login. The registry runs on the developer's
-  machine only, so this is safe there and nowhere else. The `README.md` says so.
-- Nobody may unpublish. Without the line `unpublish`, Verdaccio lets everybody who may publish
-  unpublish as well. The group `nobody` has no member, because the registry has no logins. So a
-  published snapshot stays, and the next one gets a higher counter.
-
-The service is left out when `Q-NPM-SCOPE` names a registry of its own. Then the
-UI repository publishes there, and the types build reads from there.
 
 ## Quiet test output
 
@@ -1702,16 +1645,11 @@ The `README.md` of the backend repository says:
   against `.*`, and a link to the wiki page
   [Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module)
   (`BE-038`),
-- the order of the builds, see [project.md](project.md#where-the-types-jar-is-built): the cockpit
-  release, then the user interface, then this repository, the types jar and the application,
-- how the types build finds the types library on one machine, see
-  [project.md](project.md#where-the-types-build-finds-the-types-library): from the registry only,
-  so first `docker compose up` here, which starts the local registry, and then
-  `npm run publish:snapshot` in the UI repository,
-- with `embedded`, that `npm run publish:snapshot` also installs the UI jar of the snapshot into
-  the local Maven repository, where the module `application` finds it for a snapshot `ui.version`,
-- with the local npm registry: its address `http://localhost:4873`, that anybody may publish to it
-  because it runs on the developer's machine only, and that `docker compose down -v` empties it,
+- the order of the builds, see
+  [project.md](project.md#why-the-ui-repository-builds-the-types-jar): the cockpit release, then the
+  user interface, then this repository,
+- with `embedded`, that `npm run publish:snapshot` in the UI repository installs the UI jar of the
+  snapshot into the local Maven repository, where this build finds it for a snapshot `ui.version`,
 - how a new version of the user interface gets in: a new value of `ui.version`,
 - with `embedded` and `behind`, a section "Developing the user interface": start the application
   with the profiles `local,ui-dev-server`, for example
