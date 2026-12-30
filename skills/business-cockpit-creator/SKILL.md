@@ -118,48 +118,47 @@ workspace of it, and one `package-lock.json` at the root pins the dependencies o
   script builds it and uploads it with HTTP `PUT` into the company's Maven repository. The backend
   takes it only when it serves the user interface itself (`Q-HOSTING` is `embedded`), so its
   checklist items apply only then.
+- The types jar for the Java side of the workflow modules. It holds one constant for each
+  `ui-uri-type` value of the types library. The same Node scripts build and upload it, always and
+  without a JDK. It belongs here and not into a Java project, because the user interface decides
+  which values exist, see [references/project.md](references/project.md#why-the-ui-repository-builds-the-types-jar).
 - A `Dockerfile` that serves the user interface with nginx, for an organisation that deploys it
   apart from the backend (`Q-HOSTING` is `behind` or `in-front`).
+- A `docker-compose.yaml` with a local Verdaccio registry for the npm packages, as long as the
+  organisation has no npm registry of its own (`Q-NPM-SCOPE`).
 
 The backend repository is built with Maven or Gradle, as the user chooses in the interview
-(`Q-BUILD-TOOL`). It has two modules, see [references/backend.md](references/backend.md):
+(`Q-BUILD-TOOL`). It is one project without modules, see
+[references/backend.md](references/backend.md). It holds:
 
-- `application`, the cockpit application of the organisation, the counterpart of the `container`
-  module of the cockpit. It depends on the `business-cockpit` library and brings what the library
-  leaves to the application: the controllers of the lists, the login, the user directory and the
-  configuration. By default it pulls the UI jar as an ordinary dependency and serves the user
-  interface itself.
-- `types`, the types jar for the Java side of the workflow modules. It holds one constant for each
-  `ui-uri-type` value, generated from the types library, so a workflow module reports the same
-  values the user interface understands.
+- The cockpit application of the organisation, the counterpart of the `container` module of the
+  cockpit. It depends on the `business-cockpit` library and brings what the library leaves to the
+  application: the controllers of the lists, the login, the user directory and the configuration.
+  By default it pulls the UI jar as an ordinary dependency and serves the user interface itself.
 - A `docker-compose.yaml` that starts what the application needs on a developer's machine:
-  MongoDB, Mailpit, Keycloak for an OIDC login, and Kafka with `Q-KAFKA`. When the organisation
-  has no npm registry of its own yet (`Q-NPM-SCOPE`), it also starts a local Verdaccio registry for
-  the npm packages of the UI repository.
+  MongoDB, Mailpit, Keycloak for an OIDC login, and Kafka with `Q-KAFKA`.
 
 When the organisation keeps a backend of its own, the skill does not create one. It tells the user
-which dependency to add, and the types jar comes from a small Maven or Gradle project of its own
-instead.
+which dependency to add.
 
 The user interface can also run in an nginx of its own. Then the backend still answers every request
 of the browser and passes on to that nginx only what the cockpit does not know itself. The three ways
 are described in [Where the user interface runs](#where-the-user-interface-runs), and `Q-HOSTING`
 decides between them.
 
-The types jar reads the npm package of the types library, and the user interface needs the OpenAPI
-files of the cockpit jars first. Inside the cockpit build that would be a circle. So the order of a
-release is: the cockpit release, the user interface, then the backend repository, see
-[references/project.md](references/project.md#where-the-types-jar-is-built).
+The user interface needs the OpenAPI files of the cockpit jars. So the order of a release is: the
+cockpit release, then the user interface with its npm packages, the UI jar and the types jar, then
+the backend and the workflow modules, see
+[references/project.md](references/project.md#why-the-ui-repository-builds-the-types-jar).
 
 Between two releases the npm packages are snapshots. `package.json` holds a version like
 `1.0.0-SNAPSHOT`, and `npm run publish:snapshot` publishes `1.0.0-SNAPSHOT.0`, then
 `1.0.0-SNAPSHOT.1` and so on, see
-[references/project.md](references/project.md#snapshot-versions). A plain `mvn verify` of the
-backend needs no property: its types build reads the types library from the registry, see
-[references/project.md](references/project.md#where-the-types-build-finds-the-types-library).
-When the backend serves the user interface (`embedded`), `npm run publish:snapshot` also installs
-the UI jar of the snapshot into the local Maven repository, so the backend finds it there, see
-[references/project.md](references/project.md#a-snapshot-of-the-ui-jar-goes-into-the-local-maven-repository).
+[references/project.md](references/project.md#snapshot-versions). It also installs the types jar of
+the snapshot into the local Maven repository. When the backend serves the user interface
+(`embedded`), it installs the UI jar there as well. So a workflow module and the backend find them,
+and a plain `mvn verify` of the backend needs no property, see
+[references/project.md](references/project.md#a-snapshot-goes-into-the-local-maven-repository).
 
 ## Phase 1: interview
 
@@ -312,7 +311,7 @@ Read them in this order. Each one builds on the one before.
    The questions you ask before you generate anything, and their defaults.
 2. [references/project.md](references/project.md)<br>
    The two repositories: the npm workspaces of the UI repository, the user interface, the UI jar,
-   the upload into the Maven repository, the nginx image, the backend repository, the types jar,
+   the types jar, the upload into the Maven repository, the nginx image, the backend repository,
    testing without Java, the types library, the module kit, the module host, the theme library and
    the dev shells.
 3. [references/backend.md](references/backend.md)<br>
@@ -454,8 +453,9 @@ Each story takes from every step the part its business slice needs, see
    then the other extension points.
 7. The update stream. It comes late, because it needs most of the rest.
 8. The dev shells, one per framework the workflow modules use.
-9. The types jar: the module `types` of the backend repository, or the types module of its own with
-   its `README.md`. Then the nginx image when `Q-HOSTING` is `behind` or `in-front`.
+9. The types jar, with the scripts this skill brings, see
+   [references/project.md](references/project.md#how-the-types-jar-is-built-without-java). Then the
+   nginx image when `Q-HOSTING` is `behind` or `in-front`.
 10. The end-to-end tests, one per checklist item. Each story writes the tests of its own ids, so
     this step only checks that none is missing. They run against the TypeScript simulator of the
     UI repository, see
@@ -503,3 +503,5 @@ Then:
     conformance modules in React, Vue and Angular passes, as an end-to-end test against the
     simulator and once more against the running cockpit, see
     [A module built against the kit loads in your cockpit](#a-module-built-against-the-kit-loads-in-your-cockpit).
+14. After `npm run publish:snapshot`, a small Java class in a scratch project compiles against the
+    types jar and prints its constants. The UI repository has no Java to prove that.
