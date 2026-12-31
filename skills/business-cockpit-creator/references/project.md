@@ -226,7 +226,9 @@ range names the same `X.Y.Z` with a pre-release tag. `>=1.4.0-SNAPSHOT` does tha
 `1.4.0-SNAPSHOT`, `1.4.0-SNAPSHOT.0` and `1.4.0-SNAPSHOT.7` all match, and `1.4.0` does as well.
 A pre-release of another version, such as `1.4.1-SNAPSHOT.0`, does not. When a workflow module
 installs a published snapshot of the kit, npm takes the newest published snapshot of `bc-types` of
-the same `X.Y.Z` along with it. With a release of the kit, it takes `bc-types` of exactly that
+the same `X.Y.Z` along with it. Before the first release this needs one more step, see
+[The dist-tag latest before the first release](#the-dist-tag-latest-before-the-first-release). With a
+release of the kit, it takes `bc-types` of exactly that
 version.
 
 ### The order of the build
@@ -320,7 +322,9 @@ registry is never published twice, so a snapshot gets a counter: `1.4.0-SNAPSHOT
 5. It publishes each package in the order of the build, with
    `npm publish --workspace <folder> --tag snapshot`. The dist-tag `snapshot` keeps `latest` on
    the newest release, so nobody gets a snapshot without asking for it.
-6. It writes the kept files back, also when a publish fails. Git stays clean, and `package.json`
+6. In a registry of your own it moves `latest` to the new snapshot of each package that has no
+   release yet, see [The dist-tag latest before the first release](#the-dist-tag-latest-before-the-first-release).
+7. It writes the kept files back, also when a publish fails. Git stays clean, and `package.json`
    holds `1.4.0-SNAPSHOT` again.
 
 Then the script installs the types jar of the same snapshot into the local Maven repository of the
@@ -332,6 +336,24 @@ or Gradle finds the jars in the local Maven repository.
 
 The script never unpublishes a version. A workflow module that wants the newest snapshot asks for
 `<scope>/bc-module-kit@snapshot`, or names the range `">=1.4.0-SNAPSHOT <1.4.1"`.
+
+#### The dist-tag latest before the first release
+
+A registry gives the first version of a package the dist-tag `latest`, also when it was published
+with `--tag snapshot`. And npm prefers the version with `latest` whenever a range takes it. So
+without the sixth step, everybody who names the range gets `1.4.0-SNAPSHOT.0` for ever, also when
+`1.4.0-SNAPSHOT.7` is there. A workflow module that asks for `@snapshot` gets the new module kit, but
+still the first snapshot of `bc-types`, because the module kit names `bc-types` with the range.
+
+So the script moves `latest` along, with `npm dist-tag add <package>@<snapshot> latest`. It does this
+only when both of these hold (`PKG-077`):
+
+- The package has no version in the registry apart from snapshots such as `1.4.0-SNAPSHOT.3`. With
+  any other version, `latest` stays where it is.
+- The registry is one of your own: the local registry, or the one of the organisation
+  (`Q-NPM-SCOPE`). The script asks `npm config get <scope>:registry`. Never do this on npmjs.com.
+  There, `latest` is what everybody gets who names no version. A scope without a registry in
+  `.npmrc` goes to npmjs.com as well, and npm then answers `undefined`.
 
 ### The local registry
 

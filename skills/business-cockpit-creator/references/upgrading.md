@@ -48,3 +48,15 @@ as [A login form](backend.md#a-login-form) shows: `csrf(..)`, `accessDeniedHandl
 `logoutRequestMatcher(..)` belong together. Without the last one, the logout link of the menu shows a
 question instead of logging the user out. Every test which sends the login form needs the token.
 With `Q-LOGIN-KIND` `oidc` nothing changes.
+
+## A newer Spring Boot, and the newest snapshot
+
+An older text of reference 1.0.0 did not have the ids `BE-047` and `PKG-077`. Take them over into
+`CHECKLIST.md`:
+
+- `BE-047` replaces `BE-044`. It also allows a newer Spring Boot than the one the cockpit is built
+  with, see [A newer Spring Boot](backend.md#a-newer-spring-boot). A backend which followed `BE-044`
+  follows `BE-047` as well, so nothing changes there.
+- `PKG-077` is new. Without it, a workflow module gets the first snapshot of a package for ever, see
+  [The dist-tag latest before the first release](project.md#the-dist-tag-latest-before-the-first-release).
+  Change `scripts/publish-snapshot.mjs`.
