@@ -126,7 +126,7 @@ checklist, or from a part of it, and the list orders them from the inside out:
 2. Then the core: the frame, the task list with its status line, and the actions on a task. A
    clerk logs in and sees the tasks waiting for them.
 3. Then one more thing per slice: search, very many tasks, the parts of the modules, the page of a
-   task, the case list, the page of a case, live updates.
+   task, the case list, the page of a case, live updates, the history of a task and a case.
 4. Cross-cutting things last: extension points, language, the rights, notifications, the dev
    shells, the conformance test of the VanillaBP kit and the delivery.
 
@@ -179,10 +179,10 @@ see [Planning](#planning-from-the-checklist-to-stories). The ids of the customer
 ```text
 project|The UI repository builds and tests itself|PKG-044, PKG-035, PKG-045, PKG-019, PKG-002, PKG-062, PKG-055, PKG-047, PKG-046, PKG-076, PKG-066, PKG-069, PKG-067, PKG-014, PKG-008, PKG-052, PKG-063, PKG-064, PKG-054, PKG-070, PKG-071
 backend|The backend starts and serves the user interface|BE-001, BE-044, BE-045, BE-035, PKG-068, BE-024, BE-025, BE-002, BE-003, BE-014, BE-028, BE-012, BE-006, BE-037, PKG-003, PKG-004, PKG-005, PKG-059, BE-031
-login|A user logs in and out|BE-005, BE-042, BE-010, BE-011, BE-007, BE-008, BE-013, BE-036, BE-017, BE-026, BE-027, BE-009, AUTH-002, AUTH-003, AUTH-004, AUTH-005, AUTH-006, AUTH-008, AUTH-001, AUTH-009, AUTH-010, AUTH-007, BE-032, AUTH-011, BE-033, BE-034
+login|A user logs in and out|BE-005, BE-042, BE-010, BE-011, BE-007, BE-008, BE-013, BE-036, BE-017, BE-026, BE-027, BE-009, AUTH-002, AUTH-003, AUTH-004, AUTH-005, AUTH-006, AUTH-008, AUTH-001, AUTH-009, AUTH-010, AUTH-007, BE-039, BE-032, AUTH-011, BE-033, BE-034
 frame|The user sees the header and the menu|NAV-006, NAV-037, NAV-009, NAV-010, NAV-011, NAV-013, NAV-029, AUTH-012, NAV-031, NAV-038, NAV-032, NAV-034, I18N-001, I18N-002, I18N-004, I18N-005, I18N-006
 settings|The settings of a user are kept on the server|SET-001, SET-002, SET-004, SET-005, SET-006
-task-list|A clerk sees the tasks waiting for them|BE-004, NAV-001, NAV-002, TL-008, TL-012, TL-013, TL-015, TL-016, TL-018, TL-024, TL-032, COL-015, COL-017, COL-018, COL-019, COL-021, COL-025, BE-020, TL-033
+task-list|A clerk sees the tasks waiting for them|BE-004, BE-041, NAV-001, NAV-002, TL-008, TL-012, TL-013, TL-015, TL-016, TL-018, TL-024, TL-032, COL-015, COL-017, COL-018, COL-019, COL-021, COL-025, BE-020, TL-033
 status-line|A clerk switches between open and closed tasks and sees the counts|TL-001, TL-002, TL-003, TL-005, TL-006, TL-009, TL-010, TL-021, TL-026, TL-028
 row-looks|A clerk sees which tasks are unread, ended or suspended|TL-007, TL-023, TL-027
 actions|A clerk claims, proposes, marks and puts aside a task in the list|TL-029, TL-011, TL-030, TL-014, TL-017, TL-025, ACT-001, ACT-003, ACT-004, ACT-005, ACT-006, ACT-007, ACT-008, ACT-009, ACT-010, ACT-012, ACT-013, ACT-014, ACT-015, ACT-016
@@ -197,18 +197,19 @@ task-tab|A clerk works on a task in a tab of its own and goes back to the list|T
 barrier|A clerk claims a task before working on it, and a suspended task waits|TF-030, TF-031, TF-035, TF-036, TF-038, TF-043, TF-044
 case-list|A clerk looks up a case in the case list|NAV-003, WL-001, WL-002, WL-003, WL-004, WL-005, WL-006, WL-007, WL-008, WL-009, WL-010, WL-011, WL-012, WL-013, WL-014, TF-024
 case-page|A clerk opens the page of a case|NAV-004, TF-013, WP-001, WP-003, WP-007, WP-008, WP-009, WP-010, WP-011, WP-012, WP-014, WP-015
-live|A clerk sees changes without a reload|TF-011, TF-037, LIVE-001, LIVE-002, LIVE-003, LIVE-004, LIVE-005, LIVE-006, LIVE-007, LIVE-008, LIVE-009, LIVE-010, LIVE-011, LIVE-012, LIVE-013, LIVE-014, LIVE-015, LIVE-016, LIVE-017, LIVE-018, LIVE-019, LIVE-020, LIVE-021, LIVE-022, LIVE-023, LIVE-024, LIVE-025, ACT-017
+live|A clerk sees changes without a reload|TF-011, TF-037, LIVE-001, LIVE-002, LIVE-003, LIVE-004, LIVE-005, LIVE-006, LIVE-007, LIVE-008, LIVE-009, LIVE-010, LIVE-011, LIVE-012, LIVE-013, LIVE-014, LIVE-015, LIVE-016, LIVE-017, LIVE-018, LIVE-019, LIVE-020, LIVE-021, LIVE-022, LIVE-023, LIVE-024, LIVE-025, LIVE-026, LIVE-027, LIVE-028, LIVE-029, BE-040, ACT-017
+history|A clerk sees who did what with a task or a case|TF-046, TF-047, TF-048, TF-049, TF-050, WP-016, WP-017
 extension-points|A module adds pages, dialogs, buttons and charts of its own|BE-030, NAV-005, NAV-033, NAV-007, NAV-008, NAV-017, NAV-018, EXT-012, EXT-013, EXT-014, EXT-017, EXT-018, EXT-023, EXT-060, EXT-024, EXT-039, EXT-042
-language|A clerk works in their language, in every browser|NAV-014, NAV-015, NAV-016, NAV-028, SET-003, I18N-003, I18N-008
+language|A clerk works in their language, in every browser|NAV-014, NAV-015, NAV-016, NAV-028, SET-003, I18N-003, I18N-008, I18N-009
 rights-pictures|A clerk sees their rights and the pictures of persons|PKG-058, BE-021, BE-022, BE-023, BE-029, NAV-019, NAV-020, NAV-021, NAV-022, NAV-023, NAV-024, NAV-025, NAV-026, NAV-027, NAV-030, NAV-035, NAV-036
-notifications|A clerk sets up notifications and gets mails|BE-015, BE-016, TF-014, NOTI-001, NOTI-002, NOTI-003
+notifications|A clerk sets up notifications and gets mails|BE-015, BE-016, TF-014, NOTI-001, NOTI-002, NOTI-003, NOTI-004
 dev-shell|A module developer works on a form in the dev shell|PKG-034, DS-001, DS-002, DS-003, DS-028, DS-004, DS-005, DS-006, DS-027, DS-007, DS-008, DS-009, DS-010, DS-011, DS-012, DS-013, DS-014, DS-015, DS-016, DS-017, DS-018, DS-019, DS-020, DS-021, DS-022, DS-023, DS-024, DS-025, DS-026
 conformance|A module built against the VanillaBP kit loads in the cockpit|EXT-040
 delivery|The cockpit is released and deployed|PKG-011, PKG-012, PKG-013, PKG-024, PKG-025, PKG-032, PKG-036, PKG-037, PKG-038, PKG-072, PKG-073, PKG-074, PKG-075, PKG-060, PKG-061, BE-018, BE-043, BE-019, BE-038, EXT-058
 customer|The wishes of the customer|CUST-*
 ```
 
-Every id of [reference-1.0.0.md](reference-1.0.0.md) is in exactly one line, also an id marked as
+Every id of [reference-1.1.0.md](reference-1.1.0.md) is in exactly one line, also an id marked as
 removed. The plan leaves the removed ones out, see [Planning](#planning-from-the-checklist-to-stories).
 A later version of the reference brings its own list, with a line for each new id.
 
@@ -224,6 +225,10 @@ Mark as read or unread, follow-up and propose never become buttons or menus in a
 and give back, removing a candidate and the note sit in the cells of a row, see
 [behaviour.md](behaviour.md#the-tools-and-the-look-of-a-list). A row tool built early would have
 to go again in a later story.
+
+The slice `history` comes after `task-page`, `case-page` and `live`: it needs both pages, and the
+history loads again when an update event makes the page read its record again. With a cockpit 1.0 none
+of its ids applies, so the script cuts no story from it.
 
 `TF-024` is in the slice `case-list`, not in `task-tab`: it clicks the title of a case, and the
 case list brings the first title of a case.
@@ -586,7 +591,7 @@ start at `S01` again.
 # Plan
 
 Job: generate the Business Cockpit of <organisation>
-Reference: 1.0.0
+Reference: 1.1.0
 Started: 2026-11-19
 
 | Id  | Title | Status | Checklist ids | Check command |

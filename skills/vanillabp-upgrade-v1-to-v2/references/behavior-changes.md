@@ -246,7 +246,8 @@ ends, as with a service task. The message names the event and the line to add. A
 it:
 
 - Something of their own, such as a Spring bean in the expression or a worker outside VanillaBP: set
-  `implemented-externally: true` for the event.
+  `implemented-externally: true` for the event. On Camunda 7, a Spring bean also needs
+  `beans-in-expressions: true`, see [Camunda 7 specifically](#camunda-7-specifically).
 - A Camunda 8 connector: set `allow-connectors: true`, and not `implemented-externally`.
 
 An application of 2.0 needs these lines too, because 2.0 said nothing about such an event.
@@ -257,6 +258,16 @@ An application of 2.0 needs these lines too, because 2.0 said nothing about such
 - Camunda 8: an event without a `zeebe:taskDefinition`, for example with `zeebe:publishMessage`.
 
 ## Camunda 7 specifically
+
+Each compensation handler has a transaction of its own from 2.1 on. In version 1 and in 2.0 all
+handlers of a compensation throw event ran in one transaction. If one of them failed, all of them
+ran again. Now only the failed one runs again, and its incident is at the handler. What a handler
+wrote stays, although another handler fails later. So ask the user whether their code counts on a
+rollback of all handlers. If it does, it has to change. The handlers still run one after the
+other, but their order is not promised. If the undoing works in one order only, the model has to
+draw that order. The
+[Camunda 7 upgrade notes](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#which-elements-have-a-transaction-of-their-own)
+also say what can happen to a compensation during a rolling update.
 
 Reading the aggregate directly is now a fallback. Version 1 answered every BPMN expression by
 reading the aggregate. Version 2 writes the shared values as process variables and lets the
@@ -294,6 +305,20 @@ warns once when it writes such a value without a format. Version 1 never had thi
 because it handed the expression the live Java object.
 [What becomes of a shared value](https://github.com/vanillabp/camunda7-adapter/wiki/What-becomes-of-a-shared-value)
 has the formats, the plugin and what each format cannot carry.
+
+From 2.1 on, an expression in a model does not reach the Spring beans of the application. In
+version 1 and in 2.0 every bean could be named there: in a condition, a listener, an input
+mapping or a delegate expression. Now a model which names a bean ends the start, and the message
+names the element, the expression and the bean. So look through the models for names which are
+neither a task definition nor an attribute of the workflow aggregate, and ask the user what each
+one is. There are two ways out. Move what the bean does into a `@WorkflowTask` method. Or set
+`vanillabp.adapters.<id>.beans-in-expressions: true`, which makes every bean reachable again, as
+in version 1. The key exists on Spring Boot only, because on Quarkus an expression never reached
+a bean. Workflows which still run on an older version of the model are only warned about at the
+start. Such a workflow fails where it reaches the bean. So keep the key until those workflows
+have ended. A script in a model still reaches the beans.
+[The Camunda 7 upgrade notes](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#from-21-on-an-expression-does-not-reach-your-spring-beans)
+explain the running workflows and a variable which only has the name of a bean by chance.
 
 ## Camunda 8 specifically
 

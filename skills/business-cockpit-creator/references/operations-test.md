@@ -7,7 +7,7 @@ were written for a backend the skill generated, with `oidc`, Keycloak as the use
 `Q-MAIL`, and they pass there. Take them as a start and change what your interview chose
 differently. What the backend must do is in
 [backend.md](backend.md#operations). The checklist items are in
-[reference-1.0.0.md](reference-1.0.0.md).
+[reference-1.1.0.md](reference-1.1.0.md).
 
 1. [The actuator](#the-actuator)
 2. [Behind an ingress](#behind-an-ingress)

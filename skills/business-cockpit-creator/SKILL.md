@@ -2,7 +2,7 @@
 name: business-cockpit-creator
 description: Generate a VanillaBP Business Cockpit that fits an organisation's own tech stack, as two repositories. The frontend holds the user interface in any web framework, the cockpit's own module kit and module host, the theme, dev shells for workflow module parts and an nginx image. The backend is a Maven or Gradle project on the business-cockpit library with list controllers, login (OIDC, Keycloak by default) and a docker-compose.yaml. The agent interviews the user, plans small stories, builds both repositories story by story and checks them against a versioned checklist. Covers the GUI API, lists over large data, loading workflow module parts at runtime as ES modules and web components, and the behaviour users expect. Use whenever somebody wants their own Business Cockpit, its user interface or backend, wants to upgrade a generated one to a newer checklist, or needs a dev shell for the parts of a workflow module.
 license: Apache-2.0
-compatibility: Written for VanillaBP Business Cockpit 1.0 and VanillaBP 2.0.
+compatibility: Written for VanillaBP Business Cockpit 1.0 and 1.1, and VanillaBP 2.0.
 metadata:
   author: vanillabp
   homepage: https://www.vanillabp.io
@@ -32,7 +32,9 @@ starting points, not finished applications.
 
 The skill describes the interfaces of the repository
 [`business-cockpit`](https://github.com/vanillabp/business-cockpit) as they are in Business Cockpit
-1.0. Where it and the code disagree, the code is right and the text is the bug.
+1.0 and 1.1. A part that needs 1.1 says so, and it says what holds with 1.0. The list is in
+[references/rough-edges.md](references/rough-edges.md#what-cockpit-11-adds). Where this skill and the
+code disagree, the code is right and the text is the bug.
 
 Install it with `gh skill install vanillabp/skills business-cockpit-creator`. The skill
 `business-cockpit` in the same repository only says that the cockpit exists and where to read more.
@@ -191,7 +193,7 @@ Before the first line of code, write `CHECKLIST.md` and the plan.
 
 Write `CHECKLIST.md` into the project:
 
-1. Copy [references/reference-1.0.0.md](references/reference-1.0.0.md) into it, with the version
+1. Copy [references/reference-1.1.0.md](references/reference-1.1.0.md) into it, with the version
    of the reference at the top. Its links point to other pages of this skill, which the project does
    not have. So turn each one into the full address below
    `https://github.com/vanillabp/skills/blob/main/skills/business-cockpit-creator/`: `interview.md`
@@ -339,8 +341,8 @@ Read them in this order. Each one builds on the one before.
    The workbench for a workflow module and the simulator behind it.
 9. [references/rough-edges.md](references/rough-edges.md)<br>
    The places where the obvious thing is the wrong thing.
-10. [references/reference-1.0.0.md](references/reference-1.0.0.md)<br>
-    The checklist of version 1.0.0. The base for `CHECKLIST.md` and for the end-to-end tests.
+10. [references/reference-1.1.0.md](references/reference-1.1.0.md)<br>
+    The checklist of version 1.1.0. The base for `CHECKLIST.md` and for the end-to-end tests.
 11. [references/working-in-stories.md](references/working-in-stories.md)<br>
     How you work so that any agent can stop and go on: the resume step, the plan in `plan/`, the
     stories from the checklist ids, the questions with their defaults, and the templates.

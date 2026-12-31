@@ -138,9 +138,10 @@ wikis.
 | `…workflows.<w>.default-adapter` | `…workflows.<w>.prioritized-adapters` | |
 | `vanillabp.workflow-modules.<m>.adapters.<id>.resources-location` | unchanged but optional | derived as `classpath*:<module>/processes/<adapter>` |
 | `camunda.bpm.*` (Camunda 7 engine) | `vanillabp.adapters.<id>.*` | the adapter runs the plain engine itself, so the Camunda Spring Boot starter is gone |
+| `camunda.bpm.generic-properties.properties.history-cleanup-batch-window-start-time`, `…-end-time` and `…history-cleanup-degree-of-parallelism` (Camunda 7) | `vanillabp.adapters.<id>.history-cleanup.window-start`, `window-end` and `degree-of-parallelism` | from 2.1 on. The times are times of the day as `HH:mm`, written in quotes, because YAML reads `22:00` as a number. Without a window the engine deletes no history, as in version 1, and the start says so in one line |
 | `camunda.client.*`, `zeebe.client.*` (Camunda 8) | `vanillabp.adapters.<id>.*` | `mode`, `rest-address`, `grpc-address`, `prefer-rest-over-grpc`, `tenant-id`, `cluster-id`, `region`, `client-id`, `client-secret` |
 | `…adapters.camunda8.task-timeout` | `job-timeout` | configurable at adapter, workflow-module, workflow and task level |
-| `…adapters.camunda7.use-bpmn-async-definitions` | removed | the adapter sets `asyncBefore` and `asyncAfter` itself at parse time, and no property hands them back to the model. 2.0 does this for service, send, business rule, script, user and receive tasks only. So in 2.0 a message throw or message end event with an implementation needs both flags in the model, or a failure behind it sends the message again. From 2.1 on the adapter sets the boundaries of version 1 on every element. A flag of the model on a gateway, start, catch or boundary event, subprocess, call activity, plain or manual task then does not count, and one INFO line per process names it. The [Camunda 7 upgrade notes](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#which-elements-have-a-transaction-of-their-own) list the elements to check |
+| `…adapters.camunda7.use-bpmn-async-definitions` | removed | the adapter sets `asyncBefore` and `asyncAfter` itself at parse time, and no property hands them back to the model. 2.0 does this for service, send, business rule, script, user and receive tasks only. So in 2.0 a message throw or message end event with an implementation needs both flags in the model, or a failure behind it sends the message again. From 2.1 on the adapter sets the boundaries of version 1 on every element. A flag of the model on a gateway, start, catch or boundary event, subprocess, call activity, plain or manual task then does not count, and one DEBUG line per process names it. The [Camunda 7 upgrade notes](https://github.com/vanillabp/camunda7-adapter/blob/main/UPGRADE.md#which-elements-have-a-transaction-of-their-own) list the elements to check |
 | `…adapters.<bpms>.tenant-id` | `vanillabp.adapters.<id>.tenant-id` | the tenant belongs to the BPMS instance now rather than to the workflow module, and without it the module id is used exactly as in version 1 |
 | `…adapters.<bpms>.use-tenants: false` | `vanillabp.adapters.<id>.name-clash-avoidance: none` | one concept replaces it, see below |
 | `…adapters.camunda8.task-id-as-hex-string` | removed | not a property to move but DATA to migrate: version 2 reads task ids decimally and no setting changes that, so the ids the application stored while this was on have to be converted. The adapter names the setting where one turns up |
@@ -150,7 +151,7 @@ wikis.
 
 ## Keys version 1 did not have and an upgrade may still need
 
-Three settings have no version 1 name, so the table above does not have them. Each answers a
+Four settings have no version 1 name, so the table above does not have them. Each answers a
 question an upgraded application can run into.
 
 `vanillabp.workflow-modules.<m>.workflows.<w>.allow-full-sync-with-bpms` decides whether a
@@ -172,6 +173,12 @@ has the formats, the plugin and what each format cannot carry.
 `vanillabp.adapters.<id>.startup-wait` is how long the Camunda 8 adapter waits for its cluster
 to answer while the application boots. The default is `PT10M`, and `PT0S` is what version 1
 did. It sits at the adapter and nowhere else, because a cluster belongs to no workflow module.
+
+`vanillabp.adapters.<id>.beans-in-expressions` is the Camunda 7 key, from 2.1 on, which lets an
+expression in a model reach the Spring beans of the application. Version 1 always allowed that,
+so it needed no key. Now the default is `false`, and a model which names a bean ends the start.
+It sits at the adapter only, and it exists on Spring Boot only.
+[Behavior changes](behavior-changes.md#camunda-7-specifically) says when an upgrade needs it.
 
 ## Keeping workflow modules apart: choose a mode
 

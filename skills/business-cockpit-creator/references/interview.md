@@ -8,7 +8,7 @@ project, with the question id, as soon as the user gives it, see
 [How the interview runs](#how-the-interview-runs).
 
 Each question has an id, for example `Q-FOLLOW-UP`. The checklist
-[reference-1.0.0.md](reference-1.0.0.md) names these ids, so you can see which items depend on
+[reference-1.1.0.md](reference-1.1.0.md) names these ids, so you can see which items depend on
 which answer. Ids are never reused.
 
 1. [How the interview runs](#how-the-interview-runs)
@@ -82,7 +82,7 @@ The file has a short head and one section per question, in the order of this pag
 ```markdown
 # Interview
 
-Reference: 1.0.0
+Reference: 1.1.0
 Started: 2026-11-17
 Last answer: 2026-11-18
 UI repository: ~/work/cockpit-ui, a Git repository of its own
@@ -102,7 +102,7 @@ Not asked, because `Q-TASK-PAGE-AREAS` has no area `information`.
 With one shared Git repository the two lines of the head say so, for example
 `UI repository: ~/work/cockpit/cockpit-ui, a folder of the Git repository ~/work/cockpit`.
 
-`Reference` is the version of [reference-1.0.0.md](reference-1.0.0.md), the checklist of this
+`Reference` is the version of [reference-1.1.0.md](reference-1.1.0.md), the checklist of this
 version of the skill. A question that is not answered yet has no section. A question skipped
 because of an earlier answer gets a section that says so, with the reason.
 
@@ -228,11 +228,11 @@ answer no, those two are not asked and do not count in the total.
 
 ## Language
 
-|          Id          |                                                                                              Question                                                                                               | Default the agent proposes |
-|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
-| `Q-LANGUAGE-DEFAULT` | Which language is the default?                                                                                                                                                                      | English                    |
-| `Q-LANGUAGE-SWITCH`  | Can the user switch the language? The switch sits in the menu, below the entries. The choice is kept as a user setting on the server, see [behaviour.md](behaviour.md#user-settings).               | no                         |
-| `Q-LANGUAGES`        | Which languages are offered? The backend names them in `business-cockpit.additional-properties`, and `GET /app/info` returns them in `additionalProperties`, for example under the key `languages`. | only the default language  |
+|          Id          |                                                                                                                        Question                                                                                                                       | Default the agent proposes |
+|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
+| `Q-LANGUAGE-DEFAULT` | Which language is the default?                                                                                                                                                                                                                        | English                    |
+| `Q-LANGUAGE-SWITCH`  | Can the user switch the language? The switch sits in the menu, below the entries. The choice is kept on the server. With cockpit 1.1 or later the notification mails of the user come in it too, see [behaviour.md](behaviour.md#language-and-texts). | no                         |
+| `Q-LANGUAGES`        | Which languages are offered? The backend names them in `business-cockpit.additional-properties`, and `GET /app/info` returns them in `additionalProperties`, for example under the key `languages`.                                                   | only the default language  |
 
 ## The screens
 
@@ -278,6 +278,7 @@ primary filters the task list can offer at all.
 | `Q-WORKFLOW-HEADER-INFO`    | Which information about the open case does the application header show? For example case kind. Never the case title and never the business id: the main area of the page of a case shows them. If the page of a case has several areas (`Q-WORKFLOW-PAGE-AREAS`), even less goes into the header.                                                                                                                                                                                                                                                                                                                                                                                                       | nothing                                                                                                                                                            |
 | `Q-WORKFLOW-HEADER-ACTIONS` | Which actions on the open case does the application header offer? For example note.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | note                                                                                                                                                               |
 | `Q-OWN-WINDOW`              | Does a user task open in a tab of its own? A click on the title of a task opens the task at once in a new tab, and the list stays in its tab. So the user can look something up in the list while the form keeps its input. The task tab keeps the application header, because it holds the task actions. Only the burger menu goes, and a red "back to the list" button takes its place: it brings the list to the front and closes the task tab, and it asks first only when the task belongs to the user. With the answer no, a task opens inside the application, in the same tab. A case always opens in the same tab. See [behaviour.md](behaviour.md#the-task-in-a-tab-of-its-own-q-own-window). | yes                                                                                                                                                                |
+| `Q-HISTORY`                 | Does the user interface show the history of a user task and a case, that is, who did what and when? It needs cockpit 1.1 (`Q-COCKPIT-VERSION`). When that answer is an older version, say so: the answer stays, and the history comes with the upgrade of the cockpit. Everybody who sees a task or a case also sees its history, there is no role for it. See [behaviour.md](behaviour.md#the-history-q-history).                                                                                                                                                                                                                                                                                      | yes                                                                                                                                                                |
 
 Ask the two questions about the areas before the questions about the header. What the areas show
 decides what the header still has to show.
