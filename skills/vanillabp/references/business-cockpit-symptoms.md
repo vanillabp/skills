@@ -17,7 +17,12 @@ user interface. A message of a workflow module names its BPMS and its adapter id
 
 Some rows are about something you do not see. A task which never turns up in a list leaves no
 error behind. So the row names the DEBUG line which says why it was dropped. Set the logger
-`io.vanillabp.cockpit` to `DEBUG` before you start looking.
+`io.vanillabp.cockpit` to `DEBUG` before you start looking. From cockpit 1.1 on, also set the
+logger `io.vanillabp.trail` to `DEBUG`. There the adapter writes one line for each step of a
+report: the event, the details provider, why nothing is reported, the dispatch and the answer of
+the cockpit. VanillaBP writes into the same trail, so you can follow one report from the BPMS to
+the cockpit. The lines hold ids, names and status codes, but no titles, notes or details. Read
+[What the log says about a report](https://github.com/vanillabp/business-cockpit/blob/main/extensions-commons/README.md#what-the-log-says-about-a-report).
 
 The last group holds problems which the cockpit does not cause. They come up so often around it
 that, without them, people would look on Stack Overflow for an answer which exists here.
@@ -38,6 +43,7 @@ here, next to the section it wrote.
 | `'…' is set to '…', and that says nothing about where the directory is` | `vanillabp.cockpit.template-loader-path` carries `classpath:` or `file:` in front of the path. Version 1 read a bare path as a directory of the file system. | [Migrating from version 1](https://github.com/vanillabp/business-cockpit/wiki/Migrating-from-version-1#what-behaves-differently) |
 | `The directory '…' configured as the Business Cockpit's template loader path cannot be read` | The directory is opened while the application boots, not at the first report. Both sides of the cockpit read their template path the same way. | [What the cockpit server needs](https://github.com/vanillabp/business-cockpit/wiki/Configuration#what-the-cockpit-server-needs) |
 | `The truststore '…' could not be read` | The PKCS12 file of the REST transport is opened at startup on purpose. `rest.ssl-truststore-password` has to be its password. | [Where the reports go](https://github.com/vanillabp/business-cockpit-camunda7-adapter/wiki/Configuration#where-the-reports-go) |
+| A WARN that a group or the REST clients at a prefix `write each request and each answer to the log with its whole body` | From cockpit 1.1 on: the key `log` of a REST client of `support` is `true`. A body may hold personal data. So use the key only to look for a mistake, and remove it afterwards. No log level switches these lines on. | [The keys of a group](https://github.com/vanillabp/business-cockpit/blob/main/support/README.md#the-keys-of-a-group) |
 | On Quarkus the build ends with `The Business Cockpit adapter is configured with a key it does not read` | A key of version 1, a typo the message offers a correction for, or a key written at a level which does not read it. On Spring Boot such a key is ignored, so check by hand there. | [The keys which are gone](https://github.com/vanillabp/business-cockpit/wiki/Migrating-from-version-1#the-keys-which-are-gone), [Where a workflow module writes its keys](https://github.com/vanillabp/business-cockpit/wiki/Configuration#where-a-workflow-module-writes-its-keys) |
 | The boot ends naming two `@UserTaskDetailsProvider` methods and the task they both claim | Two methods for one task, or two writing `*`, leave nothing to say which one to call. They may share a task only where their versions do not overlap. | [Describing one user task](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#describing-one-user-task) |
 | `The … is annotated with @DetailsEvent but is not of type … DetailsEvent.Event` | A details provider declares the parameters it wants, and each recognized one has its type. | [What the method may ask for](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#what-the-method-may-ask-for) |
