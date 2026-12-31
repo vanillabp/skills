@@ -39,3 +39,15 @@ the reference version 1.0.0 already, but it does not have the ids `PKG-072` to `
 6. The backend repository now has one module. You may move `application` to the root and drop the
    parent, see [The layout](backend.md#the-layout). Nothing depends on that. If you leave it, mark
    `BE-045` as "not chosen" and say why.
+
+## A newer Spring Boot, and the newest snapshot
+
+An older text of reference 1.0.0 did not have the ids `BE-047` and `PKG-077`. Take them over into
+`CHECKLIST.md`:
+
+- `BE-047` replaces `BE-044`. It also allows a newer Spring Boot than the one the cockpit is built
+  with, see [A newer Spring Boot](backend.md#a-newer-spring-boot). A backend which followed `BE-044`
+  follows `BE-047` as well, so nothing changes there.
+- `PKG-077` is new. Without it, a workflow module gets the first snapshot of a package for ever, see
+  [The dist-tag latest before the first release](project.md#the-dist-tag-latest-before-the-first-release).
+  Change `scripts/publish-snapshot.mjs`.

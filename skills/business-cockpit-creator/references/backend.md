@@ -139,8 +139,8 @@ has to move too. The proxy of the library is the gateway of Spring Cloud, and Sp
 the version of Spring Boot at the start. Cockpit 1.0.0 is built with Spring Boot 4.1.3 and brings
 the train 2025.1, which accepts Spring Boot 4.0 and 4.1 only. On Spring Boot 4.2 the start ends
 with `CompatibilityNotMetException`. So the `pom.xml` imports `spring-cloud-dependencies` as well,
-directly after `spring-boot-dependencies`, in the train built for that Spring Boot. For 4.2 that is
-2026.0:
+directly after `spring-boot-dependencies`, in the train built for that Spring Boot (`BE-047`). For 4.2
+that is 2026.0:
 
 ```xml
 <dependency>
