@@ -313,7 +313,8 @@ template. Every chain keeps five things, whatever the login is:
    as the first rule. The reason is in [When a browser goes away](#when-a-browser-goes-away) (`BE-033`).
 
 `anyRequest()` is `authenticated()`. CSRF protection, CORS and the anonymous login of Spring Security
-stay off, as in `container`. The
+stay off, as in `container`. Only the chain with a login form asks for a CSRF token, and only for the
+login itself, see [A login form](#a-login-form). For every other request the
 cookie is the only credential, so what keeps another site from using it is this: every GUI endpoint
 which changes something is PATCH, PUT or DELETE with a JSON body, which a browser sends to another
 site only after a CORS preflight the cockpit does not answer, and the cookie is `SameSite=Lax` by
@@ -636,8 +637,16 @@ public SecurityFilterChain guiHttpSecurity(
     final var logoutSuccess = new JwtLogoutSuccessHandler(properties.getJwt());
     logoutSuccess.setDefaultTargetUrl("/");
 
+    // only the login needs a token, see below
+    final var submitOfTheForm = pathPattern(HttpMethod.POST, "/login");
+    // a form which is too old: back to the start page, which shows a new form if nobody is logged in
+    final AccessDeniedHandler backToTheStartPage = (request, response, refused) -> response
+        .sendRedirect(request.getContextPath() + "/");
+
     return http
-        .csrf(AbstractHttpConfigurer::disable)
+        .csrf(csrf -> csrf
+            .csrfTokenRepository(new CookieCsrfTokenRepository())
+            .requireCsrfProtectionMatcher(submitOfTheForm))
         .cors(AbstractHttpConfigurer::disable)
         .anonymous(AbstractHttpConfigurer::disable)
         // a page of a workflow module below /wm/ may be shown in a frame of the cockpit
@@ -660,7 +669,11 @@ public SecurityFilterChain guiHttpSecurity(
         .exceptionHandling(exceptions -> exceptions
             .defaultAuthenticationEntryPointFor(
                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                new OrRequestMatcher(pathPattern("/gui/api/**"), workflowModulesProxyRequestMatcher)))
+                new OrRequestMatcher(pathPattern("/gui/api/**"), workflowModulesProxyRequestMatcher))
+            // not defaultAccessDeniedHandlerFor(..): a single one of these would answer every request
+            .accessDeniedHandler(new RequestMatcherDelegatingAccessDeniedHandler(
+                new LinkedHashMap<>(Map.of(submitOfTheForm, backToTheStartPage)),
+                new AccessDeniedHandlerImpl())))
         // formLogin's own securityContextRepository would be replaced by the repository of the
         // whole chain, which keeps the login in the HTTP session. A post processor runs after that
         .formLogin(login -> login
@@ -672,7 +685,8 @@ public SecurityFilterChain guiHttpSecurity(
                 }
             }))
         .logout(logout -> logout
-            .logoutUrl("/logout")
+            // with CSRF protection in the chain, logoutUrl(..) takes a POST only, and the menu links here
+            .logoutRequestMatcher(pathPattern("/logout"))
             .logoutSuccessHandler(logoutSuccess))
         .addFilterAfter(new PassiveJwtSecurityFilter(properties.getJwt(), jwtMapper),
             UsernamePasswordAuthenticationFilter.class)
@@ -687,6 +701,26 @@ The request matchers are the static fields of `WebSecurityConfiguration` of the 
 `ProviderManager` with a `DaoAuthenticationProvider` over the users of `UserDirectoryService`.
 The 401 entry point is registered before `formLogin`, so the GUI API and `/wm/**` get a 401 and
 only the browser's other requests are sent to the form.
+
+The login is the one request with a token against CSRF (cross-site request forgery: another site makes
+the browser of a user send a request). The login needs no cookie, so `SameSite` does not protect it.
+Without a token, another site could log the browser in with an account of its own, and the user would
+work in that account without noticing. The form of Spring Security carries the token in a hidden
+field, and the chain refuses a login without it (`BE-046`). Four details matter:
+
+- `CookieCsrfTokenRepository` keeps the token in the cookie `XSRF-TOKEN`. Do not leave it out: Spring
+  Security then keeps the token in the HTTP session, which lives in one instance, and a login which
+  ends at another instance fails.
+- A login removes the token, so a form still open in another tab is too old. Its answer is a redirect
+  to the start page and not an error page. The start page opens the cockpit if the user is logged in,
+  and else a new form. After a wrong password the form comes back with a token that works.
+- The logout stays a plain link, so it has no token. Another site can only sign the user out with it.
+- A login page of your own has to be rendered by the backend. It needs a hidden field with the name and
+  the value of the request attribute `_csrf`.
+
+The rest of the chain needs no token. Every other request which changes something needs the cookie of
+the cockpit, and what keeps another site from using that cookie is in [The login](#the-login).
+Never set the matcher wider: the user interface sends no token, so its requests would be refused.
 
 ### The token travels in a cookie
 
@@ -1503,7 +1537,10 @@ They prove:
   test follows the redirects with an HTTP client that keeps cookies, sends the login form of
   Keycloak and comes back with the cookie of the cockpit. Then `GET /gui/api/v1/app/current-user`
   shows the user with the groups from the user directory (`BE-007`). With `form`, the login form of the
-  backend does the same (`BE-009`),
+  backend does the same (`BE-009`). The test reads the token from the hidden field `_csrf` of the form
+  and sends it along. It drops the cookie `JSESSIONID` before that, as if another instance answered. A
+  login without the token sets no cookie of the cockpit, and the GUI API still answers 401 (`BE-046`).
+  A `GET` of `/logout` ends the login,
 - the logout. With `Q-LOGOUT` `provider`, `/logout` deletes both cookies and sends the browser to
   the `end_session_endpoint` of Keycloak with `id_token_hint`, and the next request asks for a new
   login (`BE-032`, `AUTH-007`). With `cockpit` or `none`, the login writes no `bc-id-token`, and

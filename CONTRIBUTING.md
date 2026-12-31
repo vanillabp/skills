@@ -117,6 +117,18 @@ Work on a branch of your own, and keep one subject per pull request. The descrip
 changed and why it had to. Name the agent you tried the change with, because that is the only
 evidence there is here.
 
+### `main` or `main-next`
+
+`main` describes the released versions, because `gh skill install` takes the skills from there. A
+text about a version which is not released yet would give wrong advice to its readers.
+
+- A change which is right for the released versions goes to `main`.
+- A change about the next version branches off `main-next`, and its pull request goes to
+  `main-next`. Say in the text from which version on it holds.
+
+After a merge into `main`, `main` is merged into `main-next`, so that `main-next` always has both.
+With the release, `main-next` is merged into `main`. Both use a merge commit.
+
 ## License
 
 VanillaBP is published under the [Apache License, Version 2.0](./LICENSE). By contributing you

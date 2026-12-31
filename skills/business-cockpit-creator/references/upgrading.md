@@ -40,6 +40,15 @@ the reference version 1.0.0 already, but it does not have the ids `PKG-072` to `
    parent, see [The layout](backend.md#the-layout). Nothing depends on that. If you leave it, mark
    `BE-045` as "not chosen" and say why.
 
+## The login form asks for a CSRF token
+
+An older text of reference 1.0.0 built the chain with a login form without `BE-046`. If `Q-LOGIN-KIND`
+is `form`, take `BE-046` over into `CHECKLIST.md`, with the new text of `BE-005`. Then change the chain
+as [A login form](backend.md#a-login-form) shows: `csrf(..)`, `accessDeniedHandler(..)` and
+`logoutRequestMatcher(..)` belong together. Without the last one, the logout link of the menu shows a
+question instead of logging the user out. Every test which sends the login form needs the token.
+With `Q-LOGIN-KIND` `oidc` nothing changes.
+
 ## A newer Spring Boot, and the newest snapshot
 
 An older text of reference 1.0.0 did not have the ids `BE-047` and `PKG-077`. Take them over into
