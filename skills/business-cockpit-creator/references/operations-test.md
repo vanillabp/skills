@@ -29,7 +29,8 @@ It proves `BE-037`:
 Some parts depend on the interview:
 
 - With `Q-LOGIN-KIND` `form`, the class `Browser` sends the login form of the backend instead of
-  the one of Keycloak. Without Keycloak as the provider or the user directory, the test needs no
+  the one of Keycloak. It reads the token from the hidden field `_csrf` of the form first and sends it
+  along, see [backend.md](backend.md#a-login-form). Without Keycloak as the provider or the user directory, the test needs no
   Keycloak container.
 - Without `Q-USER-DIRECTORY` `keycloak` or `ldap` there is no `userdirectorycache`. Take another
   endpoint for the user of operations, for example `/actuator` itself, which lists the endpoints.
