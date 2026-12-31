@@ -335,7 +335,10 @@ So after `npm run publish:snapshot` a workflow module finds the packages in the 
 or Gradle finds the jars in the local Maven repository.
 
 The script never unpublishes a version. A workflow module that wants the newest snapshot asks for
-`<scope>/bc-module-kit@snapshot`, or names the range `">=1.4.0-SNAPSHOT <1.4.1"`.
+`<scope>/bc-module-kit@snapshot`, or names the range `">=1.4.0-SNAPSHOT <1.4.1"`. With the range, a
+lock file keeps the snapshot it names, also after the next one is published. `npm update` takes the
+newest one. Give it the names of all packages of the scope, also of those that come only through
+another package, such as `bc-types`.
 
 #### The dist-tag latest before the first release
 
@@ -368,7 +371,7 @@ services:
   verdaccio:
     image: verdaccio/verdaccio:6.11.3
     ports:
-      - "4873:4873"
+      - "127.0.0.1:4873:4873"
     volumes:
       - ./verdaccio/config.yaml:/verdaccio/conf/config.yaml:ro
       - verdaccio-storage:/verdaccio/storage
@@ -409,6 +412,13 @@ log:
   packages there must never mix with the organisation's.
 - Anybody may publish to the own scope, without a login. The registry runs on the developer's
   machine only, so this is safe there and nowhere else. The `README.md` says so.
+- So the port is open on `127.0.0.1` only (`PKG-078`). With `4873:4873`, Docker opens it to the whole
+  network. Then somebody else could publish a higher snapshot, and the next install would run it.
+  In a dev container with a Docker of its own nothing changes, because npm and the registry run in
+  the same container. From the machine outside, the registry is reached by a port the editor forwards
+  (`forwardPorts` in `devcontainer.json`), not by `-p` in `runArgs`. A dev container which uses the
+  Docker of the machine outside does not reach the registry at `localhost`. There, start the registry
+  and run npm on the machine itself.
 - Nobody may unpublish. Without the line `unpublish`, Verdaccio lets everybody who may publish
   unpublish as well. The group `nobody` has no member, because the registry has no logins. So a
   published snapshot stays, and the next one gets a higher counter.
