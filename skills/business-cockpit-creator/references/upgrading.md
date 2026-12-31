@@ -2,7 +2,8 @@
 
 *Part of the description in [`../SKILL.md`](../SKILL.md).*
 
-A later version of this skill brings a new reference, for example `reference-1.1.0.md`. An agent
+A later version of this skill brings a new reference. `reference-1.0.0.md` stays next to the current
+`reference-1.1.0.md` for that. An agent
 who upgrades a generated user interface does this:
 
 1. Read the reference version at the top of the project's `CHECKLIST.md`.

@@ -35,9 +35,11 @@ What is written here is the behaviour behind them, which neither file says.
 15. [The update stream](#the-update-stream)
 16. [How a row ended](#how-a-row-ended)
 17. [Suspended tasks and cases](#suspended-tasks-and-cases)
-18. [User settings](#user-settings)
-19. [What the cockpit serves](#what-the-cockpit-serves)
-20. [How the server is held to this](#how-the-server-is-held-to-this)
+18. [The history](#the-history)
+19. [User settings](#user-settings)
+20. [The language of the user](#the-language-of-the-user)
+21. [What the cockpit serves](#what-the-cockpit-serves)
+22. [How the server is held to this](#how-the-server-is-held-to-this)
 
 ## Generating the client
 
@@ -282,31 +284,33 @@ interceptors as the first one. Then pass it to the API class: `new OfficialTaskl
 
 The endpoints, all relative to the base path:
 
-|                                   Call                                   |                                                     What for                                                     |
-|--------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
-| `POST /usertask`                                                         | one page of the task list                                                                                        |
-| `PUT /usertask`                                                          | the same query as an update, see below                                                                           |
-| `OPTIONS /usertask`                                                      | suggestions for a search field over user tasks                                                                   |
-| `GET /usertask/{id}`                                                     | one user task, with `markAsRead` also marked as read                                                             |
-| `PATCH /usertask/{id}/claim`, `PATCH /usertask/claim`                    | set the assignee, with `unclaim=true` give it back; 409 for an ended task, 400 to give back another user's task  |
-| `PATCH /usertask/{id}/assign`, `PATCH /usertask/assign`                  | add a person as candidate user, with `unassign=true` remove them; 409 for an ended task, 400 for an unknown user |
-| `PATCH /usertask/{id}/mark-as-read`, `PATCH /usertask/mark-as-read`      | mark as read, with `unread=true` take it back                                                                    |
-| `PATCH /usertask/{id}/follow-up-date`                                    | set or delete the follow-up date                                                                                 |
-| `PATCH /usertask/{id}/note`, `PATCH /usertask/note`                      | set, change or clear the note of a user task or of several                                                       |
-| `PATCH /workflow/{id}/note`, `PATCH /workflow/note`                      | set, change or clear the note of a case or of several                                                            |
-| `POST /usertask/count`, `POST /workflow/count`                           | the number of rows of several lists, for the counts                                                              |
-| `POST /user`                                                             | search users, to propose a task to a person                                                                      |
-| `POST /workflow`                                                         | one page of the case list                                                                                        |
-| `PUT /workflow`                                                          | the same query as an update                                                                                      |
-| `OPTIONS /workflow`                                                      | suggestions for a search field over cases                                                                        |
-| `GET /workflow/{id}`                                                     | one case                                                                                                         |
-| `POST /workflow/{id}/usertasks`                                          | the user tasks of a case                                                                                         |
-| `GET /workflow-module`, `GET /workflow-module/{id}`                      | the workflow modules the user may see                                                                            |
-| `GET /notifications/media`, `/config`, `/recipient-config`, `/workflows` | the notification settings of the user; `PUT` on `/config` and `/recipient-config/{mediumType}` stores them       |
-| `GET /app/info`, `GET /app/current-user`                                 | the application and the user                                                                                     |
-| `GET /app/current-user/group-hierarchy`                                  | where each group and right of the user comes from, see `behaviour.md`                                            |
-| `GET /app/current-user/settings/{key}`, `PUT` on the same path           | read and write one entry of `customSettings`                                                                     |
-| `GET /updates`                                                           | the update stream, see below                                                                                     |
+|                                   Call                                   |                                                      What for                                                      |
+|--------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| `POST /usertask`                                                         | one page of the task list                                                                                          |
+| `PUT /usertask`                                                          | the same query as an update, see below                                                                             |
+| `OPTIONS /usertask`                                                      | suggestions for a search field over user tasks                                                                     |
+| `GET /usertask/{id}`                                                     | one user task, with `markAsRead` also marked as read                                                               |
+| `PATCH /usertask/{id}/claim`, `PATCH /usertask/claim`                    | set the assignee, with `unclaim=true` give it back; 409 for an ended task, 400 to give back another user's task    |
+| `PATCH /usertask/{id}/assign`, `PATCH /usertask/assign`                  | add a person as candidate user, with `unassign=true` remove them; 409 for an ended task, 400 for an unknown user   |
+| `PATCH /usertask/{id}/mark-as-read`, `PATCH /usertask/mark-as-read`      | mark as read, with `unread=true` take it back                                                                      |
+| `PATCH /usertask/{id}/follow-up-date`                                    | set or delete the follow-up date                                                                                   |
+| `PATCH /usertask/{id}/note`, `PATCH /usertask/note`                      | set, change or clear the note of a user task or of several                                                         |
+| `PATCH /workflow/{id}/note`, `PATCH /workflow/note`                      | set, change or clear the note of a case or of several                                                              |
+| `POST /usertask/count`, `POST /workflow/count`                           | the number of rows of several lists, for the counts                                                                |
+| `POST /user`                                                             | search users, to propose a task to a person                                                                        |
+| `POST /workflow`                                                         | one page of the case list                                                                                          |
+| `PUT /workflow`                                                          | the same query as an update                                                                                        |
+| `OPTIONS /workflow`                                                      | suggestions for a search field over cases                                                                          |
+| `GET /workflow/{id}`                                                     | one case                                                                                                           |
+| `POST /workflow/{id}/usertasks`                                          | the user tasks of a case                                                                                           |
+| `GET /usertask/{id}/history`, `GET /workflow/{id}/history`               | from cockpit 1.1 on: one page of the history, the newest entry first, see [The history](#the-history)              |
+| `GET /workflow-module`, `GET /workflow-module/{id}`                      | the workflow modules the user may see                                                                              |
+| `GET /notifications/media`, `/config`, `/recipient-config`, `/workflows` | the notification settings of the user; `PUT` on `/config` and `/recipient-config/{mediumType}` stores them         |
+| `PUT /app/current-user/language`                                         | from cockpit 1.1 on: store the language the user picked, see [The language of the user](#the-language-of-the-user) |
+| `GET /app/info`, `GET /app/current-user`                                 | the application and the user                                                                                       |
+| `GET /app/current-user/group-hierarchy`                                  | where each group and right of the user comes from, see `behaviour.md`                                              |
+| `GET /app/current-user/settings/{key}`, `PUT` on the same path           | read and write one entry of `customSettings`                                                                       |
+| `GET /updates`                                                           | the update stream, see below                                                                                       |
 
 The last four rows are in the cockpit's own file, all the others in the `official-gui-api`. They
 exist only under `/gui/api/v1`, not under the other two base paths.
@@ -671,6 +675,10 @@ What comes through it:
 | `ping`            | an empty object `{}`; the event has an `id:` line and the name `ping`           |
 | `UserTask`        | a JSON array; each entry carries an `event` object with `id`, `name` and `type` |
 | `Workflow`        | the same for cases                                                              |
+| `NoLongerVisible` | a JSON array; each entry carries an `event` object with `name` and `rowHash`    |
+| `CLOSING`         | an object with `reason`, the last event of a stream the server ends             |
+
+`NoLongerVisible` and `CLOSING` come from cockpit 1.1 on. A cockpit 1.0 never sends them.
 
 `type` is `INSERT`, `UPDATE`, `DELETE`, `FOLLOWUP` or `RELOAD`. `id` is the id of the user task or
 the case. `RELOAD` has an empty id and means: load the lists of this kind again.
@@ -705,6 +713,31 @@ a list of that person was answered with. A stream also gets a change of an entit
 already shows. That is how a browser learns that it has to drop a row its user may no longer see.
 So the stream sends nothing the user may not know, and an id from the stream is a reason to ask, not
 an answer.
+
+### When a row is taken away
+
+With one instance of the cockpit, the event with the id is all a list needs to drop a row its user may
+no longer see. With several instances, another one may have answered the list. Then the instance of
+the stream does not know what the browser shows.
+
+So from cockpit 1.1 on each user task and each case carries `rowHash`, a value that stands for the
+entry and for the user. The stream sends `NoLongerVisible` when somebody lost the sight of an entry.
+Its `event` has the kind in `name`, `UserTask` or `Workflow`, and the `rowHash`. It has no id, because
+most users who get it may not know the entry at all.
+
+- Keep `rowHash` with each loaded row. Look for a loaded row of the kind `name` with the same value
+  (`LIVE-028`).
+- If there is one, treat it as a changed row: read the window again, see
+  [behaviour.md](behaviour.md#how-it-works).
+- If there is none, do nothing and send no request. Most of these events are about no row of this
+  browser.
+- An open page of a user task or a case compares its own `rowHash` in the same way and loads the entry
+  again (`LIVE-029`). A 404 then means that the user may no longer see it.
+- Do not use the value as an id, and do not show or log it.
+
+A cockpit 1.0 has neither the field nor the event. With one instance nothing is missing. With several
+instances a row that was taken away stays in the list until the list loads again, unless the load
+balancer has sticky sessions.
 
 ### What a stream remembers
 
@@ -743,19 +776,45 @@ on the way.
 A stream ends when the login it was opened with expires. The browser
 connects again, with the cookie it has at that moment, and gets a stream with the rights of the new
 login. That is how a change of rights, for example a new substitute, reaches the stream. The stream
-itself does not renew the login. When the server shuts down, it closes all streams. So a stream that
+itself does not renew the login. When the server shuts down, it closes all streams. From cockpit 1.1
+on, a logout ends the streams of its user, and so does the limit of
+`business-cockpit.gui-sse.max-streams-per-user` streams for one user, 20 by default. So a stream that
 closes by itself is normal and no error.
 
-What your user interface does about it:
+From 1.1 on the server sends `CLOSING` before it ends a stream. What your user interface does depends
+on its `reason`:
 
-- When the server ended the stream in order, connect again right away.
-- When the connection was lost, connect again with a growing pause, for example 1, 2, 4 seconds, up
-  to 15 seconds at most.
+|       `reason`      |                                                         What the user interface does                                                        |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `SIGN_IN_EXPIRED`   | connect again right away; 401 means that the login is over (`LIVE-012`)                                                                     |
+| `SHUTDOWN`          | connect again right away, another instance may answer; if none does, go on as after a lost connection (`LIVE-012`)                          |
+| `TOO_MANY_STREAMS`  | the user has too many tabs open; do not connect by yourself, connect when the user comes back to this tab (`visibilitychange`) (`LIVE-026`) |
+| `LOGOUT`            | wait one second and connect once; 401 means that this browser is logged out, otherwise somebody logged out elsewhere (`LIVE-027`)           |
+| one you do not know | treat it like a lost connection                                                                                                             |
+
+`LOGOUT` needs the second of waiting: the stream ends before the browser has the answer that removes
+the login cookie. A tab that connected right away would get a stream with the old login.
+
+An `EventSource` connects again by itself after every end. So close it with `close()` when `CLOSING`
+comes, and open a new one when the table says so.
+
+For the rest:
+
+- When the stream ends without `CLOSING`, the connection was lost. Connect again with a growing pause,
+  for example 1, 2, 4 seconds, up to 15 seconds at most (`LIVE-013`). A cockpit 1.0 never sends
+  `CLOSING`. There the first attempt after one second is right for every end.
 - When connecting again answers 401, stop trying and handle it like any other 401: send the
   browser to the login.
 - Before every ordinary request, connect a stream that is waiting for its next attempt right away.
-  Otherwise a change the request causes falls into the gap.
+  Otherwise a change the request causes falls into the gap. A stream that ended with
+  `TOO_MANY_STREAMS` does not wait for an attempt. Connect it only when the user caused the request in
+  this tab.
 - Whatever was missed in a gap comes back through the `RELOAD` of the new stream.
+
+From cockpit 1.1 on, a stream whose browser reads nothing any more ends once more than 1,000 events
+wait for it. No `CLOSING` comes before this end, because nothing can be written to the stream any
+more. So the browser sees a lost connection and connects again as above. A browser which is only slow
+loads its lists again after a mass change, instead of getting each change.
 
 The other end goes away as well. When the user closes the tab, the server notices it only when it
 writes the next event or ping, and that write fails. A backend the skill creates keeps this out of
@@ -794,6 +853,41 @@ backend, not from the cockpit. See [behaviour.md](behaviour.md#suspended-tasks) 
 interface does, and
 [behaviour.md](behaviour.md#ended-and-suspended-tasks-in-a-selection) for a selection.
 
+## The history
+
+From cockpit 1.1 on the server keeps a history of every user task and every case (`Q-HISTORY`).
+`GET /usertask/{id}/history` and `GET /workflow/{id}/history` answer it in pages, the newest entry
+first. `pageNumber` counts from 0, and `pageSize` goes from 1 to 1,000, 100 by default. Any other
+number gets 400. An unknown id gets 404, and so does a task or a case the user may not see. A cockpit
+1.0 has neither path.
+
+The history of a case also holds the entries of its user tasks, of those the user could work on. With
+`includeUserTasks=false` it holds the entries of the case only.
+
+Each entry has:
+
+- `at`, the time, to the microsecond,
+- `by`, who did it: `kind` is `USER`, `WORKFLOW_MODULE` or `SYSTEM`, and `id` is the id of the user or of
+  the module. For a report of a module, `initiator` is the id of the user who caused it, if the module
+  named one,
+- `what`, what happened, for example `CLAIMED`, `NOTE_SET` or `ENDED`. The OpenAPI file lists the values.
+  A later version may add one,
+- `entity` (`UserTask` or `Workflow`) and `entityId`, what the entry is about,
+- `changes`, field by field. A field with one value has `before` and `after`. A field with a list has
+  `added` and `removed`. `details`, the business data, has only `changed`. Every value is a text: an id
+  for a person or a group, an ISO-8601 moment for a date. A title has one change per language, with the
+  language after a dot, like `title.en`,
+- `texts`, a text per language, only for `ADDED_BY_THE_WORKFLOW_MODULE`. A workflow module adds such an
+  entry itself, for example "Credit check done".
+
+The server has sorted the entries. Keep the order you got, also when you add the next page, and do not
+sort again. A date in JavaScript holds milliseconds, so a sort of your own mixes entries which were in
+the right order (`TF-048`).
+
+The history starts with the update of the cockpit to 1.1. An older task or case has no entry about the
+time before. Reading a task leaves no entry. The update stream has no event for a new entry. It reports
+the change the entry is about.
+
 ## User settings
 
 The cockpit gives the user a map `customSettings` and has endpoints that read and write one entry
@@ -811,6 +905,21 @@ Your user interface talks to these endpoints through one global settings service
 [behaviour.md](behaviour.md#user-settings). No other code calls them. The dev shell simulator answers
 the current user but has no settings, so in a dev shell the service keeps the settings in memory
 only.
+
+## The language of the user
+
+From cockpit 1.1 on the language a user picked is no entry of `customSettings`. The cockpit writes the
+notification mails of the user in it, so it has a path of its own in the `official-gui-api`:
+
+- `PUT /app/current-user/language` stores it, with the body `{ "language": "de" }`. The value is a
+  language tag (BCP 47) such as `de` or `de-AT`. `null` takes the choice back. The answer is 204. A value
+  which is no language tag, such as `german`, gets 400.
+- `GET /app/current-user` returns it in the field `language`. The field is missing if the user picked
+  none.
+
+The cockpit does not take the language from the user directory or from the browser. A cockpit 1.0 has
+neither the path nor the field. There the choice stays a user setting, and all mails come in
+`business-cockpit.default-locale`.
 
 ## What the cockpit serves
 
@@ -859,7 +968,9 @@ Not checked by a test:
   250 milliseconds, at most one delivery per kind every 500 milliseconds with at most 100 entries.
   No test waits that long on a stream.
 - What a stream remembers and when it ends: at most 2,000 ids, a `RELOAD` when it forgets some,
-  the end when the login expires or the server shuts down.
+  the end when the login expires or the server shuts down. `CLOSING` and its reasons are tested since
+  cockpit 1.1, in `TheUpdateStreamAsItsOpenApiFileSaysTest` and `AStreamTheServerEndsSaysWhyTest`, and
+  `NoLongerVisible` in `UpdatesOfAListAnotherInstanceAnsweredTest`.
 - The key `_class` refused in a recipient configuration. It needs a configured notification medium.
   The user settings and the notification configuration themselves are tested.
 - That a suspended called process does not make its case suspended. The workflow module decides

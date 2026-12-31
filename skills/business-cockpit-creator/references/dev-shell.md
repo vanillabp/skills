@@ -407,7 +407,9 @@ Paging and sorting happen in memory, the page size is 20 by default, and the
 default order is `createdAt` descending. It also answers the user who is logged in,
 `GET /app/current-user`, as the cockpit does, with all groups including the group hierarchies of the
 registered workflow modules, and the notification settings under `/notifications`. It offers no
-medium, because it sends nothing, and it keeps the settings in memory only.
+medium, because it sends nothing, and it keeps the settings in memory only. From cockpit 1.1 on it also
+answers `PUT /app/current-user/language` as the cockpit does and keeps the language in memory, and it
+answers the history of a user task and of a case with entries it makes up.
 
 Towards the workflow module, it speaks the BPMS API under `/bpms/api/v1_1`. A workflow module
 registers there, and its reports about user tasks and cases come in there, the same as with the

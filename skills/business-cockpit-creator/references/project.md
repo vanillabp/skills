@@ -481,7 +481,7 @@ The file `static/assets/main-1234.js` is served at the URL `/assets/main-1234.js
 also serves `META-INF/resources/` by default, but the runnable `container` jar sets
 `spring.web.resources.static-locations` to `classpath:/static/` only, and so does the generated
 backend, see [backend.md](backend.md#the-configuration). The shell is the file that
-`application.spa-default-file` names, `classpath:/static/index.html` in both. So for Spring Boot,
+`business-cockpit.spa-default-file` names, `classpath:/static/index.html` in both. So for Spring Boot,
 `static/` is the place that works for every cockpit.
 
 There is no Quarkus variant of the cockpit backend yet. It comes later, and the generator is ready
@@ -622,6 +622,8 @@ So that a release of the backend and of a workflow module works, with Maven or w
   [A snapshot goes into the local Maven repository](#a-snapshot-goes-into-the-local-maven-repository).
 - A release version is uploaded once. Before the first upload the script asks with `HEAD` for both
   jars. If one is there, the script stops with a message. It never overwrites a release.
+  So an upload that broke off after the first jar cannot be finished with the same version. Release
+  the next patch version then.
 - A build for trying something out gets a version of its own, for example `1.4.0-snapshot.7`. Only
   a version that ends in `-SNAPSHOT` is a snapshot, so Maven and Gradle treat `1.4.0-snapshot.7`
   like a release version. It never clashes with a real snapshot and is never overwritten, and it
@@ -708,7 +710,7 @@ goes to the nginx, for the path `/**`, in a handler mapping of its own that Spri
 the controllers, see [backend.md](backend.md#the-route-to-the-user-interface). Then every path
 of the cockpit (the GUI API, `/wm/`, the login) is answered by the cockpit first, and the security
 of the backend covers the files of the user interface as well. The address of the nginx is a
-configuration value of the backend. `application.spa-default-file` is not needed then, because the
+configuration value of the backend. `business-cockpit.spa-default-file` is `none` then, because the
 nginx answers an unknown path with `index.html`.
 
 So far this way has only been built with the session or the token in a cookie.
@@ -894,9 +896,15 @@ the GUI API share one origin, the login cookie travels along, and the user inter
 its default base path. The simulator answers:
 
 - The GUI API under `/gui/api/v1`, with the update stream. It sends the events of the stream when
-  a test changes its data. The user interface reads the base path of the GUI API from its
-  configuration, see [gui-api.md](gui-api.md#the-base-path-is-configuration), so it runs against
-  this path as well as against any other.
+  a test changes its data. With `Q-COCKPIT-VERSION` 1.1 or later it also gives each user task and
+  case a `rowHash`, sends `NoLongerVisible` when a test takes an entry away from a user, and ends
+  a stream with `CLOSING` and the reason a test asks for (`LIVE-026` to `LIVE-029`). It then also
+  stores the language of `PUT /app/current-user/language` per user (`I18N-009`), and with `Q-HISTORY` it
+  answers the history of a user task and of a case, with several entries of the same millisecond and
+  more than one page (`TF-046` to `TF-050`, `WP-016`, `WP-017`). The user
+  interface reads the base path of the GUI API from its configuration, see
+  [gui-api.md](gui-api.md#the-base-path-is-configuration), so it runs against this path as well as
+  against any other.
 - The login and the logout of the backend, with the paths of `Q-LOGIN`. The login path shows a
   page with one button per test user, which sets the login cookie and sends the browser back to
   the address it asked for. `/logout` deletes the cookie and sends the browser to the start page,
