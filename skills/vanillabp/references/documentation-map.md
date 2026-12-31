@@ -21,6 +21,7 @@ generate.
 | [Workflow modules in Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules-in-Quarkus) | the same on Quarkus |
 | [Workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates) | persistence, what is synchronized to the BPMS, telling the BPMS the aggregate changed |
 | [Workflow tasks](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks) | the `@WorkflowTask` contract, errors, retries, repeated delivery, versions |
+| [Calls which come twice](https://github.com/vanillabp/adapter-platform-integration/wiki/Calls-which-come-twice) | from 2.1 on: `IdempotentCalls`, which does a call once although a caller repeats it, in an API and in a task |
 | [Starting workflows](https://github.com/vanillabp/adapter-platform-integration/wiki/Starting-workflows) | starting from the application, workflows the BPMS starts, learning that one ended |
 | [Message correlation](https://github.com/vanillabp/adapter-platform-integration/wiki/Message-correlation) | messages, and why a signal is not a message |
 | [Viewing workflows](https://github.com/vanillabp/adapter-platform-integration/wiki/Viewing-workflows) | diagram and execution history through one API |
