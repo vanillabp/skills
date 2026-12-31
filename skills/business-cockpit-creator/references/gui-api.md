@@ -811,6 +811,11 @@ For the rest:
   this tab.
 - Whatever was missed in a gap comes back through the `RELOAD` of the new stream.
 
+From cockpit 1.1 on, a stream whose browser reads nothing any more ends once more than 1,000 events
+wait for it. No `CLOSING` comes before this end, because nothing can be written to the stream any
+more. So the browser sees a lost connection and connects again as above. A browser which is only slow
+loads its lists again after a mass change, instead of getting each change.
+
 The other end goes away as well. When the user closes the tab, the server notices it only when it
 writes the next event or ping, and that write fails. A backend the skill creates keeps this out of
 its log, see [backend.md](backend.md#when-a-browser-goes-away).
