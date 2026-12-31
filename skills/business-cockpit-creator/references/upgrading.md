@@ -61,3 +61,11 @@ An older text of reference 1.0.0 did not have the ids `BE-047` and `PKG-077`. Ta
 - `PKG-077` is new. Without it, a workflow module gets the first snapshot of a package for ever, see
   [The dist-tag latest before the first release](project.md#the-dist-tag-latest-before-the-first-release).
   Change `scripts/publish-snapshot.mjs`.
+
+## The local registry on this machine only
+
+An older text of reference 1.0.0 opened the port of the local npm registry to the whole network. If
+`Q-NPM-SCOPE` names no registry, take `PKG-078` over into `CHECKLIST.md` and write
+`"127.0.0.1:4873:4873"` into the `docker-compose.yaml` of the UI repository. Then run
+`docker compose up -d` again. The published packages stay, because they lie in the volume. In a dev
+container, see [The local registry](project.md#the-local-registry).
